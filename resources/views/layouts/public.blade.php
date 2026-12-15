@@ -59,7 +59,6 @@
             ['label' => 'النظام', 'theme' => 'system', 'icon' => 'computer'],
         ];
 
-        $whatsappUrl = 'https://wa.me/96874155123?text=' . rawurlencode('أرغب بالتحدث مع المساعد الذكي');
     @endphp
 
     <div class="pointer-events-none fixed inset-0 -z-10 bg-[#f6fbf8] dark:bg-[#07120f]"></div>
@@ -171,10 +170,6 @@
         </nav>
     </header>
 
-    @unless (View::hasSection('whatsapp-assistant'))
-        <div data-whatsapp-reveal-sentinel aria-hidden="true" class="pointer-events-none absolute start-0 top-40 size-px"></div>
-    @endunless
-
     <main class="relative min-h-screen pb-24 pt-20 lg:pb-0">
         @yield('content')
     </main>
@@ -285,7 +280,7 @@
     @hasSection('whatsapp-assistant')
         @yield('whatsapp-assistant')
     @else
-        <x-whatsapp-floating-button :whatsapp-url="$whatsappUrl" />
+        <x-whatsapp-floating-button />
     @endif
 
     @persist('toast')

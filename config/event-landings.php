@@ -4,6 +4,10 @@ return [
     'fallback_view' => 'pages.public.site.events.show',
 
     'pages' => [
+        'umrah-siyada-1448' => [
+            'label' => 'عمرة السيادة ١٤٤٨',
+            'view' => 'pages.public.site.events.landings.umrah-siyada-1448',
+        ],
         'life-after-school-v1' => [
             'label' => 'admin.event_landing_pages.life_after_school_v1',
             'view' => 'pages.public.site.events.landings.life-after-school-v1',

@@ -6,6 +6,7 @@ use App\Enums\EventStatus;
 use App\Enums\SeatAllocationState;
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Content\Models\BlogPostCategory;
+use App\Modules\Events\Actions\CreateCustomerBooking;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingSeatAllocation;
 use App\Modules\Events\Models\Discount;
@@ -13,7 +14,9 @@ use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventPaymentPlan;
 use App\Modules\Events\Models\EventPaymentPlanInstallment;
 use App\Modules\Identity\Models\Customer;
+use App\Modules\Identity\Models\FamilyMember;
 use App\Modules\Identity\Models\MinorProfile;
+use App\Support\ContractVariables;
 use App\Support\EventLandingPageRegistry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
@@ -31,9 +34,10 @@ test('homepage loads with three destination cards and assistant help', function 
     $response = $this->get(route('home'));
 
     $response->assertSuccessful()
-        ->assertSee('اختر وجهتك')
-        ->assertSee('إبراء، سلطنة عُمان')
-        ->assertSeeInOrder(['برنامج ربانيين', 'قهوة بيرحاء', 'فعاليات بيرحاء'])
+        ->assertSee('كلُّ البرامج بقيادة')
+        ->assertSeeInOrder(['data-home-destination="rabbaniyeen"', 'data-home-destination="umrah"', 'data-home-destination="coffee"'], false)
+        ->assertSee(route('events.show', ['event' => 'umrah-siyada-1448']), false)
+        ->assertSee('WEB-RB')->assertSee('WEB-UMRAH')->assertSee('WEB-COFFEE')
         ->assertSee(route('events.show', $rabbaniyeen), false)
         ->assertSee(route('coffee'), false)
         ->assertSee(route('events.index'), false)
@@ -44,6 +48,58 @@ test('homepage loads with three destination cards and assistant help', function 
         ->assertSee('data-whatsapp-floating-button', false);
 
     expect(substr_count($response->getContent(), 'data-home-destination='))->toBe(3);
+});
+
+test('Umrah Siyada is published with the launch page and the approved booking prices', function (): void {
+    $this->travelTo(Carbon::parse('2026-12-26 23:59:59', 'Asia/Muscat'));
+    $event = Event::query()->where('slug', 'umrah-siyada-1448')->sole();
+    expect($event->status)->toBe(EventStatus::Published)->and($event->seat_capacity)->toBe(40);
+
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448');
+
+    $this->get(route('events.show', $event))
+        ->assertOk()
+        ->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448')
+        ->assertSee('og:image', false)
+        ->assertSee(asset('images/umrah-siyada-1448/hero.jpg'), false)
+        ->assertSee(asset('images/umrah-siyada-1448/hero.mp4'), false)
+        ->assertDontSee('المادة التاسعة: أحكام ختامية')
+        ->assertSee('WEB-UMRAH')
+        ->assertSee('٢٤٩ ر.ع')->assertSee('٢٢٩ ر.ع')->assertSee('٢٩٩ ر.ع');
+
+    $book = function (int $count) use ($event): int {
+        $customer = Customer::factory()->create();
+        $members = FamilyMember::factory()->count($count)->for($customer)->create(['grade' => '8']);
+
+        $booking = app(CreateCustomerBooking::class)->execute($customer, [
+            'event_id' => $event->id,
+            'family_member_ids' => $members->modelKeys(),
+        ]);
+
+        $contract = ContractVariables::render($event->contract_terms_html, $booking->familyMembers->first());
+        expect($contract)->toContain(e($customer->name), e($members->first()->name), $booking->reference)->not->toContain('{{');
+
+        return $booking->total_baisa;
+    };
+
+    expect($book(1))->toBe(249000)->and($book(3))->toBe(687000);
+
+    $this->travelTo(Carbon::parse('2026-12-27 00:00:00', 'Asia/Muscat'));
+    expect($book(1))->toBe(299000)->and($book(3))->toBe(687000);
+    $this->get(route('events.show', $event))->assertOk()->assertDontSee('٢٤٩ ر.ع');
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448');
+
+    $this->travelTo(Carbon::parse('2027-01-04 00:00:00', 'Asia/Muscat'));
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home');
+});
+
+test('Salama is visible immediately in both public layouts', function (): void {
+    foreach ([route('home'), route('coffee'), route('contact'), route('events.show', ['event' => 'rabbaniyeen'])] as $url) {
+        $response = $this->get($url)->assertOk()->assertSee('اسأل سلمة')->assertSee(asset('images/salama.jpg'), false);
+
+        preg_match('/<a[^>]*data-whatsapp-floating-button[^>]*>/s', $response->getContent(), $button);
+        expect($button[0] ?? '')->toContain('fixed', 'https://wa.me/'.config('coffee.whatsapp_number'))->not->toContain('invisible', 'opacity-0');
+    }
 });
 
 test('the National Day offer is the homepage until midnight in Oman at the end of November', function (): void {
@@ -406,7 +462,7 @@ test('homepage keeps the program card usable when the program is unpublished', f
 
     $this->get(route('home'))
         ->assertSuccessful()
-        ->assertSee('برنامج ربانيين')
+        ->assertSee('برنامج حفظ القرآن للفتيان')
         ->assertSee(route('events.index'), false)
         ->assertDontSee(route('events.show', $program), false);
 });

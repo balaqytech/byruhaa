@@ -30,13 +30,23 @@ class PublicSiteController extends Controller
             return view('pages.public.site.national-day-56');
         }
 
+        $umrah = Event::query()->where('slug', 'umrah-siyada-1448')->where('status', EventStatus::Published)->first();
+
+        if ($omanTime->gte(Carbon::parse('2026-12-15', 'Asia/Muscat'))
+            && $umrah?->canBook()
+            && $umrah->starts_at?->isFuture()
+            && $umrah->remainingSeats() > 0) {
+            return $this->renderEventLandingPage->handle($umrah);
+        }
+
         return view('pages.public.site.home', [
+            'umrah' => $umrah,
             'rabbaniyeen' => Event::query()
                 ->where('slug', 'rabbaniyeen')
                 ->where('status', EventStatus::Published)
                 ->first(),
-            'title' => 'بيرحاء | اختر وجهتك',
-            'metaDescription' => 'اختر وجهتك في بيرحاء: برنامج ربانيين، قهوة بيرحاء، وفعاليات تربوية للفتيان في إبراء، سلطنة عُمان.',
+            'title' => 'بيرحاء | كلُّ البرامج بقيادة أبي بلج',
+            'metaDescription' => 'ربانيين وعمرة الفتيان وقهوة بيرحاء، برامج بقيادة أبي بلج في إبراء، سلطنة عُمان.',
         ]);
     }
 
