@@ -30,8 +30,17 @@ class PublicSiteController extends Controller
             return view('pages.public.site.national-day-56');
         }
 
+        $umrah = Event::query()->where('slug', 'umrah-siyada-1448')->where('status', EventStatus::Published)->first();
+
+        if ($omanTime->gte(Carbon::parse('2026-12-15', 'Asia/Muscat'))
+            && $umrah?->canBook()
+            && $umrah->starts_at?->isFuture()
+            && $umrah->remainingSeats() > 0) {
+            return $this->renderEventLandingPage->handle($umrah);
+        }
+
         return view('pages.public.site.home', [
-            'umrah' => Event::query()->where('slug', 'umrah-siyada-1448')->where('status', EventStatus::Published)->first(),
+            'umrah' => $umrah,
             'rabbaniyeen' => Event::query()
                 ->where('slug', 'rabbaniyeen')
                 ->where('status', EventStatus::Published)

@@ -16,6 +16,7 @@ use App\Modules\Events\Models\EventPaymentPlanInstallment;
 use App\Modules\Identity\Models\Customer;
 use App\Modules\Identity\Models\FamilyMember;
 use App\Modules\Identity\Models\MinorProfile;
+use App\Support\ContractVariables;
 use App\Support\EventLandingPageRegistry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
@@ -54,11 +55,15 @@ test('Umrah Siyada is published with the launch page and the approved booking pr
     $event = Event::query()->where('slug', 'umrah-siyada-1448')->sole();
     expect($event->status)->toBe(EventStatus::Published)->and($event->seat_capacity)->toBe(40);
 
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448');
+
     $this->get(route('events.show', $event))
         ->assertOk()
         ->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448')
         ->assertSee('og:image', false)
         ->assertSee(asset('images/umrah-siyada-1448/hero.jpg'), false)
+        ->assertSee(asset('images/umrah-siyada-1448/hero.mp4'), false)
+        ->assertDontSee('المادة التاسعة: أحكام ختامية')
         ->assertSee('WEB-UMRAH')
         ->assertSee('٢٤٩ ر.ع')->assertSee('٢٢٩ ر.ع')->assertSee('٢٩٩ ر.ع');
 
@@ -66,10 +71,15 @@ test('Umrah Siyada is published with the launch page and the approved booking pr
         $customer = Customer::factory()->create();
         $members = FamilyMember::factory()->count($count)->for($customer)->create(['grade' => '8']);
 
-        return app(CreateCustomerBooking::class)->execute($customer, [
+        $booking = app(CreateCustomerBooking::class)->execute($customer, [
             'event_id' => $event->id,
             'family_member_ids' => $members->modelKeys(),
-        ])->total_baisa;
+        ]);
+
+        $contract = ContractVariables::render($event->contract_terms_html, $booking->familyMembers->first());
+        expect($contract)->toContain($customer->name, $members->first()->name, $booking->reference)->not->toContain('{{');
+
+        return $booking->total_baisa;
     };
 
     expect($book(1))->toBe(249000)->and($book(3))->toBe(687000);
@@ -77,6 +87,10 @@ test('Umrah Siyada is published with the launch page and the approved booking pr
     $this->travelTo(Carbon::parse('2026-12-27 00:00:00', 'Asia/Muscat'));
     expect($book(1))->toBe(299000)->and($book(3))->toBe(687000);
     $this->get(route('events.show', $event))->assertOk()->assertDontSee('٢٤٩ ر.ع');
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448');
+
+    $this->travelTo(Carbon::parse('2027-01-04 00:00:00', 'Asia/Muscat'));
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home');
 });
 
 test('Salama is visible immediately in both public layouts', function (): void {

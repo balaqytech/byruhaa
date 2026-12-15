@@ -29,15 +29,21 @@
 
 @section('content')
 <div class="bg-[#f9f4e8] text-[#123329]">
-    <header class="relative isolate grid min-h-[30rem] items-end overflow-hidden bg-[#073a2e] text-white lg:min-h-[37rem]">
+    <header x-data="{ paused: false }" class="relative isolate grid min-h-svh items-end overflow-hidden bg-[#073a2e] text-white">
         <img src="{{ asset('images/umrah-siyada-1448/hero.jpg') }}" alt="فتيان بيرحاء بلباس الإحرام أمام الكعبة" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover object-[center_45%]">
+        <video x-ref="heroVideo" autoplay muted loop playsinline preload="metadata" aria-hidden="true" class="absolute inset-0 -z-20 size-full object-cover object-center motion-reduce:hidden">
+            <source src="{{ asset('images/umrah-siyada-1448/hero.mp4') }}" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+        </video>
         <div class="absolute inset-0 -z-10 bg-gradient-to-t from-[#041e17] via-[#041e17]/45 to-transparent"></div>
-        <div class="mx-auto w-full max-w-6xl px-5 py-10 md:px-10 md:py-14">
+        <div class="mx-auto w-full max-w-6xl px-5 pt-12 pb-20 md:px-10">
             <p class="font-bold text-[#f0cc78]">عمرة السيادة · رجب ١٤٤٨هـ</p>
             <h1 class="mt-3 max-w-2xl font-heading text-4xl font-black leading-tight sm:text-6xl">رحلةٌ يذكرها ابنك عمرَه كلَّه</h1>
             <p class="mt-4 max-w-xl leading-7">من بيرحاء في إبراء إلى البيت العتيق، بصحبة أبي بلج، لفتيان الصفوف من السابع إلى التاسع.</p>
             <a href="{{ $ask('أود الاستفسار عن عمرة السيادة ١٤٤٨.') }}" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#f0cc78] px-6 font-bold text-[#123329]">اسأل سلمة، مساعدنا الذكي</a>
         </div>
+        <button type="button" x-cloak x-on:click="if ($refs.heroVideo.paused) { $refs.heroVideo.play().catch(() => {}); } else { $refs.heroVideo.pause(); }" x-on:play.window="if ($event.target === $refs.heroVideo) paused = false" x-on:pause.window="if ($event.target === $refs.heroVideo) paused = true" class="absolute start-5 bottom-5 rounded-full border border-white/50 bg-black/60 px-4 py-2 text-sm font-bold text-white motion-reduce:hidden">
+            <span x-text="paused ? 'تشغيل فيديو الخلفية' : 'إيقاف فيديو الخلفية'">إيقاف فيديو الخلفية</span>
+        </button>
     </header>
     <div class="bg-[#123329] px-4 py-4 text-center text-sm font-bold text-[#f0cc78]">٤ يناير ٢٠٢٧ · خمس ليالٍ في مكة · ٤٠ مقعدًا فقط</div>
 
