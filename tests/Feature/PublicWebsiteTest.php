@@ -77,7 +77,7 @@ test('Umrah Siyada is published with the launch page and the approved booking pr
         ]);
 
         $contract = ContractVariables::render($event->contract_terms_html, $booking->familyMembers->first());
-        expect($contract)->toContain($customer->name, $members->first()->name, $booking->reference)->not->toContain('{{');
+        expect($contract)->toContain(e($customer->name), e($members->first()->name), $booking->reference)->not->toContain('{{');
 
         return $booking->total_baisa;
     };

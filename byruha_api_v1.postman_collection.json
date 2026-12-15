@@ -548,7 +548,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events?per_page=15",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة تعرض المقتطف ولا تتضمن description_html أو contract_terms_html.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -581,7 +581,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events/{{event_slug}}",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. التفاصيل تتضمن description_html وcontract_terms_html كقالب HTML قبل تعبئة متغيرات الحجز.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -614,7 +614,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events?enrollment_status=interest_open",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة لا تتضمن description_html أو contract_terms_html.",
             "auth": {
               "type": "bearer",
               "bearer": [

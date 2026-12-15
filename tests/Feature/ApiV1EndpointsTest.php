@@ -188,6 +188,25 @@ test('only available events can be listed and shown', function () {
         ->assertNotFound();
 });
 
+test('event lists omit long content and event details return the Umrah description and contract template', function (string $endpoint): void {
+    $event = Event::query()->where('slug', 'umrah-siyada-1448')->sole();
+    expect($event->description_html)->toContain('الأسئلة الشائعة', 'جدول رحلة عمرة السيادة ١٤٤٨', 'وثيقة رسوم عمرة رجب ١٤٤٨');
+    expect($event->contract_terms_html)->toContain('عقد حجز مقعد', '{{ guardian_name }}');
+
+    $this->withHeader('X-WhatsApp-Phone', '91234567');
+    $events = $this->getJson($endpoint.'?per_page=100')->assertOk()->json('data');
+    expect(collect($events)->firstWhere('slug', $event->slug))->not->toBeNull();
+
+    foreach ($events as $listedEvent) {
+        expect($listedEvent)->not->toHaveKey('description_html')->not->toHaveKey('contract_terms_html');
+    }
+
+    $this->getJson($endpoint.'/'.$event->slug)
+        ->assertOk()
+        ->assertJsonPath('data.description_html', $event->description_html)
+        ->assertJsonPath('data.contract_terms_html', $event->contract_terms_html);
+})->with(['/api/v1/events', '/api/v1/integrations/uchat/events']);
+
 test('event show includes available discounts and payment plans', function () {
     $event = Event::factory()->create([
         'price_baisa' => 12000,
