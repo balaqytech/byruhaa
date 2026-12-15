@@ -98,5 +98,5 @@
 @endsection
 
 @section('whatsapp-assistant')
-    <x-whatsapp-floating-button :whatsapp-url="$assistantUrl" always-visible />
+    <x-whatsapp-floating-button :whatsapp-url="$assistantUrl" />
 @endsection
