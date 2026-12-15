@@ -31,12 +31,13 @@ class PublicSiteController extends Controller
         }
 
         return view('pages.public.site.home', [
+            'umrah' => Event::query()->where('slug', 'umrah-siyada-1448')->where('status', EventStatus::Published)->first(),
             'rabbaniyeen' => Event::query()
                 ->where('slug', 'rabbaniyeen')
                 ->where('status', EventStatus::Published)
                 ->first(),
-            'title' => 'بيرحاء | اختر وجهتك',
-            'metaDescription' => 'اختر وجهتك في بيرحاء: برنامج ربانيين، قهوة بيرحاء، وفعاليات تربوية للفتيان في إبراء، سلطنة عُمان.',
+            'title' => 'بيرحاء | كلُّ البرامج بقيادة أبي بلج',
+            'metaDescription' => 'ربانيين وعمرة الفتيان وقهوة بيرحاء، برامج بقيادة أبي بلج في إبراء، سلطنة عُمان.',
         ]);
     }
 

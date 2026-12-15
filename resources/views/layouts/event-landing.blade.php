@@ -26,6 +26,8 @@
 <body class="{{ $bodyClass ?? 'min-h-screen antialiased' }}">
     @yield('content')
 
+    <x-whatsapp-floating-button />
+
     @stack('scripts')
 </body>
 
