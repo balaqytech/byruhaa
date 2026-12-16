@@ -148,6 +148,26 @@ test('customer booking is approved automatically when configured', function () {
         ->and($booking->familyMembers->every(fn (BookingFamilyMember $familyMember): bool => $familyMember->contract !== null))->toBeTrue();
 });
 
+test('event booking approval overrides the site setting', function (?string $mode, string $default, string $expected): void {
+    config(['byruhaa.approval_mechanism' => $default]);
+
+    $customer = Customer::factory()->create();
+    $event = Event::factory()->create(['booking_approval_mode' => $mode]);
+    $participant = FamilyMember::factory()->for($customer)->create();
+
+    $this->withHeaders([
+        'X-WhatsApp-Phone' => $customer->phone_number,
+        'Idempotency-Key' => (string) Str::uuid(),
+    ])->postJson('/api/v1/integrations/uchat/bookings', [
+        'event_id' => $event->id,
+        'family_member_ids' => [$participant->id],
+    ])->assertCreated()->assertJsonPath('data.state', $expected);
+})->with([
+    'manual event' => ['manual', 'auto', 'pending_review'],
+    'automatic event' => ['auto', 'manual', 'approved'],
+    'inherits default' => [null, 'auto', 'approved'],
+]);
+
 test('customer with incomplete profile cannot create a booking through the api', function () {
     $customer = Customer::factory()->incompleteProfile()->create();
     $event = Event::factory()->create([

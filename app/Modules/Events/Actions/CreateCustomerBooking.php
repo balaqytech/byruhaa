@@ -104,7 +104,7 @@ class CreateCustomerBooking
             return $booking->load(['event.cancellation', 'familyMembers.familyMember', 'paymentSchedule.installments']);
         });
 
-        if ($this->usesAutomaticApproval()) {
+        if ($this->usesAutomaticApproval($booking->event)) {
             return $this->bookingApprovalService
                 ->approve($booking)
                 ->load(['event', 'familyMembers.familyMember', 'paymentSchedule.installments']);
@@ -177,9 +177,9 @@ class CreateCustomerBooking
             ->exists();
     }
 
-    private function usesAutomaticApproval(): bool
+    private function usesAutomaticApproval(Event $event): bool
     {
-        return str(config('byruhaa.approval_mechanism', 'manual'))
+        return str($event->booking_approval_mode ?? config('byruhaa.approval_mechanism', 'auto'))
             ->trim()
             ->lower()
             ->toString() === 'auto';
