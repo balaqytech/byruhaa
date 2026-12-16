@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'approval_mechanism' => env('BYRUHAA_APPROVAL_MECHANISM', 'manual'),
+    'approval_mechanism' => env('BYRUHAA_APPROVAL_MECHANISM', 'auto'),
     'seat_hold_minutes' => (int) env('BYRUHAA_SEAT_HOLD_MINUTES', 15),
 
     'minor_accounts' => [
