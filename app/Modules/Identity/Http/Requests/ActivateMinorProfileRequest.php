@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 class ActivateMinorProfileRequest extends FormRequest
 {
@@ -16,7 +17,7 @@ class ActivateMinorProfileRequest extends FormRequest
     {
         return [
             'token' => ['required', 'string', 'size:64'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', Password::defaults(), 'confirmed'],
         ];
     }
 }

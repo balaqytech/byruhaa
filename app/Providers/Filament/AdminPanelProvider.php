@@ -5,11 +5,13 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\MediaManager;
 use App\Modules\Content\Filament\Resources\PublicPages\PublicPageResource;
+use App\Modules\Identity\Mcp\StaffMcpClient;
 use App\Modules\Store\Filament\Pages\ManageStoreSettings;
 use App\Modules\Store\Filament\Resources\Categories\CategoryResource;
 use App\Modules\Store\Filament\Resources\Orders\OrderResource;
 use App\Modules\Store\Filament\Resources\Products\ProductResource;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -37,6 +39,12 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->userMenuItems([
+                Action::make('claudeConnection')
+                    ->label(__('ربط Claude'))
+                    ->url(fn (): string => route('staff-mcp.connection'))
+                    ->visible(fn (): bool => app(StaffMcpClient::class)->enabled()),
+            ])
             ->colors([
                 'primary' => Color::Amber,
             ])

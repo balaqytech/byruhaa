@@ -16,6 +16,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 use Spatie\Permission\Traits\HasRoles;
@@ -35,10 +37,10 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements AuditableContract, AuditsIdentityRelations, FilamentUser
+class User extends Authenticatable implements AuditableContract, AuditsIdentityRelations, FilamentUser, OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use AuditableTrait, HasFactory, HasRoles, Notifiable, RecordsCustomAudits;
+    use AuditableTrait, HasApiTokens, HasFactory, HasRoles, Notifiable, RecordsCustomAudits;
 
     protected string $guard_name = 'web';
 

@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $request->is('cashier', 'cashier/*') => route('cashier.login'),
             $request->is('barista', 'barista/*') => route('barista.login'),
             $request->is('pickup', 'pickup/*') => route('pickup.login'),
+            $request->is('admin/mcp/*') => route('filament.admin.auth.login'),
             default => route('login'),
         });
     })
@@ -40,6 +41,6 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['code' => $code, 'message' => __($status === 404 ? 'api_uchat.resource_not_found' : 'api_uchat.request_failed')], $status, $exception->getHeaders());
         });
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->is('api/*', 'mcp/staff', 'oauth/staff-mcp/*'),
         );
     })->create();
