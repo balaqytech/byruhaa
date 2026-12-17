@@ -70,6 +70,13 @@ class EventForm
                                 ->disabled(fn (?Event $record): bool => $record?->status === EventStatus::Cancelled)
                                 ->options(EventEnrollmentStatus::class)
                                 ->default(EventEnrollmentStatus::BookingOpen->value),
+                            Select::make('booking_approval_mode')
+                                ->label('اعتماد الحجوزات')
+                                ->placeholder('حسب إعداد الموقع')
+                                ->options([
+                                    'manual' => 'مراجعة يدوية',
+                                    'auto' => 'اعتماد تلقائي',
+                                ]),
                             Select::make('landing_page_key')
                                 ->label(__('admin.fields.landing_page'))
                                 ->options(fn (EventLandingPageRegistry $landingPages): array => $landingPages->options())
