@@ -298,6 +298,7 @@ return [
     */
 
     'custom_permissions' => [
+        'Approve:Booking' => 'Approve bookings through MCP with Byruha confirmation',
         'View:LogViewer' => 'View Log Viewer',
         'Sell:Pos' => 'Sell at cashier',
         'RefundCash:Pos' => 'Refund cash POS orders',

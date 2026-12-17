@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Events\Http\Controllers\McpBookingApprovalController;
 use App\Modules\Events\Mcp\StaffEventsServer;
 use App\Modules\Identity\Http\Controllers\StaffMcpConnectionController;
 use App\Modules\Identity\Http\Middleware\AuthenticateStaffMcp;
@@ -47,6 +48,13 @@ Route::middleware(EnsureStaffMcpEnabled::class)->group(function (): void {
             Route::delete(StaffMcpClient::AUTHORIZE_PATH, [DenyAuthorizationController::class, 'deny'])
                 ->name('staff-mcp.oauth.deny');
         });
+
+        Route::get('/admin/mcp/booking-approvals/{confirmation}', [McpBookingApprovalController::class, 'show'])
+            ->whereUuid('confirmation')
+            ->name('staff-mcp.booking-approval.show');
+        Route::post('/admin/mcp/booking-approvals/{confirmation}', [McpBookingApprovalController::class, 'store'])
+            ->whereUuid('confirmation')
+            ->name('staff-mcp.booking-approval.store');
 
         Route::get('/admin/mcp/connection', [StaffMcpConnectionController::class, 'show'])
             ->name('staff-mcp.connection');

@@ -1,6 +1,9 @@
 <x-layouts::auth :title="__('ربط Claude بحساب الموظف')">
     <flux:heading size="xl">{{ __('ربط Claude بحساب الموظف') }}</flux:heading>
     <flux:text>{{ __('سيتمكن Claude من قراءة الفعاليات والحجوزات التي تسمح بها صلاحيات حسابك الحالي.') }}</flux:text>
+    @if ($user->checkPermissionTo('Approve:Booking', 'web'))
+        <flux:text>{{ __('تتطلب كل موافقة على حجز تأكيدًا منفصلًا منك داخل Byruha.') }}</flux:text>
+    @endif
     <flux:text>{{ __('الحساب') }} <bdi>{{ $user->email }}</bdi></flux:text>
 
     <div class="flex flex-wrap gap-3">

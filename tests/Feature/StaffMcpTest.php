@@ -1,15 +1,20 @@
 <?php
 
+use App\Enums\EventStatus;
+use App\Models\WebhookDelivery;
 use App\Modules\Events\Mcp\StaffEventsServer;
 use App\Modules\Events\Mcp\Tools\GetEvent;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingFamilyMember;
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Services\McpBookingApproval;
 use App\Modules\Events\States\Booking\Approved;
+use App\Modules\Events\States\Booking\PendingReview;
 use App\Modules\Identity\Mcp\StaffMcpClient;
 use App\Modules\Identity\Models\Customer;
 use App\Modules\Identity\Models\User;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
@@ -291,6 +296,148 @@ test('disconnect revokes all grants for that employee and preserves another empl
     $this->post(StaffMcpClient::TOKEN_PATH, staffMcpExchange(staffMcpClient(), $pending))
         ->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
 });
+
+test('booking approval requires an explicit permission even for staff who can list or update bookings', function (): void {
+    $staff = staffMcpEmployee('ViewAny:Booking', 'View:Booking', 'Update:Booking');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $booking = Booking::factory()->create();
+
+    expect(Permission::findByName(McpBookingApproval::PERMISSION, 'web'))->toBeInstanceOf(Permission::class)
+        ->and($staff->checkPermissionTo(McpBookingApproval::PERMISSION, 'web'))->toBeFalse();
+
+    staffMcpRequest($this, 'tools/list', token: $token)->assertOk()->assertJsonCount(4, 'result.tools');
+    staffMcpRequest($this, 'tools/call', [
+        'name' => 'approve_booking',
+        'arguments' => ['reference' => $booking->reference],
+    ], $token)->assertBadRequest()->assertJsonPath('error.code', -32602);
+    expect($booking->refresh()->state)->toBeInstanceOf(PendingReview::class);
+});
+
+test('Claude can approve the exact booking only after its staff member confirms in Byruha', function (): void {
+    config([
+        'byruhaa.uchat.webhook_url' => 'https://partner.test/webhooks/booking-approved',
+        'byruhaa.uchat.webhook_signing_secret' => 'secret',
+        'byruhaa.uchat.webhook_bearer_token' => 'outbound-test',
+    ]);
+    Queue::fake();
+
+    $staff = staffMcpEmployee(McpBookingApproval::PERMISSION);
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $booking = Booking::factory()->create();
+    $attendee = BookingFamilyMember::factory()->for($booking)->create();
+    $otherBooking = Booking::factory()->create();
+
+    staffMcpRequest($this, 'tools/list', token: $token)->assertOk()
+        ->assertJsonPath('result.tools.4.name', 'approve_booking')
+        ->assertJsonPath('result.tools.4.annotations.destructiveHint', true)
+        ->assertJsonPath('result.tools.4.annotations.readOnlyHint', false);
+
+    $confirmation = staffMcpBookingApproval($this, $token, $booking);
+    $arguments = ['reference' => $booking->reference, 'confirmation_id' => $confirmation['confirmation_id']];
+
+    staffMcpCall($this, $token, 'approve_booking', [...$arguments, 'confirmed' => true])
+        ->assertJsonPath('result.isError', true);
+    $this->post($confirmation['confirmation_url'], headers: ['Authorization' => 'Bearer '.$token])
+        ->assertRedirect(route('filament.admin.auth.login'));
+
+    $this->actingAs($staff, 'web')->get($confirmation['confirmation_url'])
+        ->assertOk()->assertSee($booking->reference)->assertSee($booking->event->name);
+
+    staffMcpCall($this, $token, 'approve_booking', $arguments)->assertJsonPath('result.isError', true);
+    expect($booking->refresh()->state)->toBeInstanceOf(PendingReview::class);
+
+    $this->actingAs($staff, 'web')->post($confirmation['confirmation_url'])->assertRedirect();
+    expect($booking->refresh()->state)->toBeInstanceOf(PendingReview::class);
+
+    staffMcpCall($this, $token, 'approve_booking', [...$arguments, 'reference' => $otherBooking->reference])
+        ->assertJsonPath('result.isError', true);
+
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        staffMcpCall($this, $token, 'approve_booking', $arguments)
+            ->assertJsonPath('result.structuredContent.status', 'approved')
+            ->assertJsonPath('result.structuredContent.reference', $booking->reference);
+    }
+
+    expect($booking->refresh()->state)->toBeInstanceOf(Approved::class)
+        ->and($booking->reviewed_by_user_id)->toBe($staff->getKey())
+        ->and($otherBooking->refresh()->state)->toBeInstanceOf(PendingReview::class)
+        ->and($attendee->contract()->count())->toBe(1)
+        ->and(WebhookDelivery::query()->whereMorphedTo('webhookable', $booking)->where('event', 'booking.approved')->count())->toBe(1);
+});
+
+test('booking approval confirmations are limited to the requesting staff connection and expire', function (): void {
+    $staff = staffMcpEmployee(McpBookingApproval::PERMISSION);
+    $otherStaff = staffMcpEmployee(McpBookingApproval::PERMISSION);
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $otherToken = staffMcpTokens($this, $staff)['access_token'];
+    $booking = Booking::factory()->create();
+    BookingFamilyMember::factory()->for($booking)->create();
+    $confirmation = staffMcpBookingApproval($this, $token, $booking);
+    $arguments = ['reference' => $booking->reference, 'confirmation_id' => $confirmation['confirmation_id']];
+
+    $this->actingAs($otherStaff, 'web')->get($confirmation['confirmation_url'])->assertNotFound();
+    $this->post($confirmation['confirmation_url'])->assertNotFound();
+
+    $this->actingAs($staff, 'web')->post($confirmation['confirmation_url'])->assertRedirect();
+    staffMcpCall($this, $otherToken, 'approve_booking', $arguments)->assertJsonPath('result.isError', true);
+    $this->travel(6)->minutes();
+    $this->actingAs($staff, 'web')->get($confirmation['confirmation_url'])->assertGone();
+    staffMcpCall($this, $token, 'approve_booking', $arguments)->assertJsonPath('result.isError', true);
+
+    expect($booking->refresh()->state)->toBeInstanceOf(PendingReview::class);
+});
+
+test('revoking approval permission blocks both the browser confirmation and execution with the same token', function (): void {
+    $staff = staffMcpEmployee(McpBookingApproval::PERMISSION, 'ViewAny:Booking');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $booking = Booking::factory()->create();
+    BookingFamilyMember::factory()->for($booking)->create();
+    $confirmation = staffMcpBookingApproval($this, $token, $booking);
+    $unconfirmed = staffMcpBookingApproval($this, $token, $booking);
+
+    $this->actingAs($staff, 'web')->post($confirmation['confirmation_url'])->assertRedirect();
+    $staff->revokePermissionTo(McpBookingApproval::PERMISSION);
+    $this->actingAs($staff, 'web')->post($unconfirmed['confirmation_url'])->assertForbidden();
+    staffMcpRequest($this, 'tools/call', [
+        'name' => 'approve_booking',
+        'arguments' => ['reference' => $booking->reference, 'confirmation_id' => $confirmation['confirmation_id']],
+    ], $token)->assertBadRequest()->assertJsonPath('error.code', -32602);
+
+    expect($booking->refresh()->state)->toBeInstanceOf(PendingReview::class);
+});
+
+test('changes to the booking or cancellation of the event invalidate a human confirmation', function (string $change): void {
+    $staff = staffMcpEmployee(McpBookingApproval::PERMISSION);
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $booking = Booking::factory()->create();
+    $attendee = BookingFamilyMember::factory()->for($booking)->create();
+    $confirmation = staffMcpBookingApproval($this, $token, $booking);
+
+    $this->actingAs($staff, 'web')->post($confirmation['confirmation_url'])->assertRedirect();
+    match ($change) {
+        'attendees' => BookingFamilyMember::factory()->for($booking)->create(),
+        'event' => $booking->event->update(['status' => EventStatus::Cancelled]),
+    };
+    staffMcpCall($this, $token, 'approve_booking', [
+        'reference' => $booking->reference,
+        'confirmation_id' => $confirmation['confirmation_id'],
+    ])->assertJsonPath('result.isError', true);
+
+    expect($booking->refresh()->state)->toBeInstanceOf(PendingReview::class)
+        ->and($attendee->contract()->count())->toBe(0);
+})->with([
+    'attendees changed' => 'attendees',
+    'event cancelled' => 'event',
+]);
+
+/** @return array{confirmation_id: string, confirmation_url: string} */
+function staffMcpBookingApproval(TestCase $test, string $token, Booking $booking): array
+{
+    return staffMcpCall($test, $token, 'approve_booking', ['reference' => $booking->reference])
+        ->assertJsonPath('result.structuredContent.status', 'confirmation_required')
+        ->assertJsonPath('result.structuredContent.reference', $booking->reference)
+        ->json('result.structuredContent');
+}
 
 /** @return array{passport.private_key: string, passport.public_key: string} */
 function staffMcpSigningKeys(): array
