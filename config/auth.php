@@ -46,6 +46,11 @@ return [
             'provider' => 'users',
         ],
 
+        'staff-mcp' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
+
         'cashier' => [
             'driver' => 'session',
             'provider' => 'users',
