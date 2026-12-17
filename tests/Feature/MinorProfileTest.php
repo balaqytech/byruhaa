@@ -89,6 +89,41 @@ test('guardian can create and activate a minor profile linked to an existing fam
         ->and(Hash::check('strong-password', $profile->password))->toBeTrue();
 });
 
+test('production minor profile activation uses the shared password rules', function (): void {
+    $this->app->instance('env', 'production');
+    $this->withSession(['_token' => 'production-password-test-token'])
+        ->withHeader('X-CSRF-TOKEN', 'production-password-test-token');
+
+    $customer = Customer::factory()->create();
+    $profile = MinorProfile::factory()->for(FamilyMember::factory()->for($customer))->create([
+        'status' => MinorProfileStatus::PendingChildActivation,
+    ]);
+
+    $this->actingAs($customer, 'customer')
+        ->post(route('customer.minor-profiles.activation-link', $profile))
+        ->assertSessionHasNoErrors();
+
+    $activationUrl = session('activation_url');
+    $token = basename((string) parse_url($activationUrl, PHP_URL_PATH));
+
+    $this->post($activationUrl, [
+        'token' => $token,
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasErrors('password');
+
+    expect($profile->refresh()->status)->toBe(MinorProfileStatus::PendingChildActivation);
+
+    $this->post($activationUrl, [
+        'token' => $token,
+        'password' => 'a1234567',
+        'password_confirmation' => 'a1234567',
+    ])->assertRedirect(route('minor.login'));
+
+    expect($profile->refresh()->status)->toBe(MinorProfileStatus::Active)
+        ->and(Hash::check('a1234567', $profile->password))->toBeTrue();
+});
+
 test('existing family member ignores stale new-member fields', function (): void {
     $customer = Customer::factory()->create();
     $familyMember = FamilyMember::factory()->for($customer)->create();
