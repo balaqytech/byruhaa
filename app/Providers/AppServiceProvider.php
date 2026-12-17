@@ -94,8 +94,7 @@ class AppServiceProvider extends ServiceProvider
                 ? Password::min(8)
                     ->letters()
                     ->numbers()
-                    ->symbols()
-                    ->uncompromised()
+                    ->rules('regex:/\p{Nd}/u')
                 : null,
         );
     }
