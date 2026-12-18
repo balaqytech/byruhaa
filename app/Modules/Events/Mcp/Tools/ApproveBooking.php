@@ -3,7 +3,6 @@
 namespace App\Modules\Events\Mcp\Tools;
 
 use App\Modules\Events\Services\McpBookingApproval;
-use App\Modules\Identity\Mcp\StaffMcpClient;
 use App\Modules\Identity\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -26,9 +25,9 @@ class ApproveBooking extends Tool
 {
     protected string $name = 'approve_booking';
 
-    protected string $description = 'Approve a pending booking. First call with its reference to get a Byruha confirmation URL. Give the URL to the employee. After they confirm in Byruha, call again with the same reference and confirmation_id. Approval generates attendee contracts and may send a notification.';
+    protected string $description = 'Approve one pending booking by reference. Approval generates attendee contracts and may send a notification.';
 
-    public function __construct(private McpBookingApproval $approval, private StaffMcpClient $client) {}
+    public function __construct(private McpBookingApproval $approval) {}
 
     public function shouldRegister(): bool
     {
@@ -41,7 +40,6 @@ class ApproveBooking extends Tool
     {
         return [
             'reference' => $schema->string()->max(100)->required(),
-            'confirmation_id' => $schema->string()->description('Use the ID returned by the first call, after the employee confirms in Byruha.'),
         ];
     }
 
@@ -55,27 +53,12 @@ class ApproveBooking extends Tool
             abort_unless($staff instanceof User && $token instanceof AccessToken, 403, 'A staff MCP connection is required.');
             $arguments = Validator::make($request->all(), [
                 'reference' => ['required', 'string', 'max:100'],
-                'confirmation_id' => ['sometimes', 'required', 'uuid'],
             ])->validate();
 
-            if (isset($arguments['confirmation_id'])) {
-                $result = $this->approval->approve($staff, $token->oauth_access_token_id, $arguments['reference'], $arguments['confirmation_id']);
-                $outcome = 'approved';
+            $result = $this->approval->approve($staff, $token->oauth_access_token_id, $arguments['reference']);
+            $outcome = 'approved';
 
-                return Response::structured($result);
-            }
-
-            $result = $this->approval->prepare($staff, $token->oauth_access_token_id, $arguments['reference']);
-            $outcome = 'confirmation_required';
-
-            return Response::structured([
-                'status' => 'confirmation_required',
-                'reference' => $arguments['reference'],
-                ...$result,
-                'confirmation_url' => $this->client->issuer().route('staff-mcp.booking-approval.show', [
-                    'confirmation' => $result['confirmation_id'],
-                ], absolute: false),
-            ]);
+            return Response::structured($result);
         } catch (ModelNotFoundException) {
             $outcome = 'not_found';
 
