@@ -17,6 +17,21 @@
   },
   "variable": [
     {
+      "key": "admin_integration_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_from",
+      "value": "2026-12-01",
+      "type": "string"
+    },
+    {
+      "key": "admin_to",
+      "value": "2026-12-20",
+      "type": "string"
+    },
+    {
       "key": "base_url",
       "value": "http://byruha.test",
       "type": "string"
@@ -143,6 +158,161 @@
     }
   ],
   "item": [
+    {
+      "name": "Admin integration (private n8n)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_integration_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "List bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/bookings"
+          },
+          "response": []
+        },
+        {
+          "name": "Approve booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/bookings/{{booking_reference}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use only in an authorized staging rehearsal on a disposable booking after owner confirmation."
+          },
+          "response": []
+        },
+        {
+          "name": "Reject booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/bookings/{{booking_reference}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Synthetic rehearsal only\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use only in an authorized staging rehearsal on a disposable booking after owner confirmation."
+          },
+          "response": []
+        },
+        {
+          "name": "List verified payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/payments?from={{admin_from}}&to={{admin_to}}"
+          },
+          "response": []
+        },
+        {
+          "name": "List completed finance refunds",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/refunds?from={{admin_from}}&to={{admin_to}}"
+          },
+          "response": []
+        },
+        {
+          "name": "List store orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/store/orders"
+          },
+          "response": []
+        },
+        {
+          "name": "List completed store refunds",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/store/refunds?from={{admin_from}}&to={{admin_to}}"
+          },
+          "response": []
+        },
+        {
+          "name": "List registered customers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/customers"
+          },
+          "response": []
+        }
+      ]
+    },
     {
       "name": "Account",
       "item": [

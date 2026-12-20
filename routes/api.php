@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminIntegrationController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\ThawaniPaymentWebhookController;
+use App\Http\Middleware\AuthenticateAdminIntegration;
 use App\Http\Middleware\AuthenticateUchat;
 use App\Http\Middleware\LocalizeUchatResponse;
 use App\Http\Middleware\ResolveUchatIdentity;
@@ -25,6 +27,20 @@ Route::prefix('v1')
     ->name('api.v1.')
     ->group(function (): void {
         Route::apiResource('events', EventController::class)->only(['index', 'show']);
+
+        Route::middleware(['throttle:30,1', AuthenticateAdminIntegration::class])
+            ->prefix('integrations/admin')
+            ->name('integrations.admin.')
+            ->group(function (): void {
+                Route::get('bookings', [AdminIntegrationController::class, 'bookings'])->name('bookings.index');
+                Route::post('bookings/{reference}/approve', [AdminIntegrationController::class, 'approve'])->name('bookings.approve');
+                Route::post('bookings/{reference}/reject', [AdminIntegrationController::class, 'reject'])->name('bookings.reject');
+                Route::get('payments', [AdminIntegrationController::class, 'payments'])->name('payments.index');
+                Route::get('refunds', [AdminIntegrationController::class, 'refunds'])->name('refunds.index');
+                Route::get('store/orders', [AdminIntegrationController::class, 'orders'])->name('store.orders.index');
+                Route::get('store/refunds', [AdminIntegrationController::class, 'storeRefunds'])->name('store.refunds.index');
+                Route::get('customers', [AdminIntegrationController::class, 'customers'])->name('customers.index');
+            });
 
         Route::middleware([LocalizeUchatResponse::class, AuthenticateUchat::class, 'throttle:uchat', ResolveUchatIdentity::class])
             ->prefix('integrations/uchat')

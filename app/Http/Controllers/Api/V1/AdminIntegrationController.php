@@ -1,0 +1,204 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\PaymentRefundState;
+use App\Http\Controllers\Controller;
+use App\Modules\Events\Models\Booking;
+use App\Modules\Events\Services\AdminIntegrationBookingReview;
+use App\Modules\Finance\Models\Payment;
+use App\Modules\Finance\Models\PaymentRefund;
+use App\Modules\Identity\Models\Customer;
+use App\Modules\Identity\Models\User;
+use App\Modules\Store\Models\Order;
+use App\Modules\Store\Models\OrderRefundRequest;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+class AdminIntegrationController extends Controller
+{
+    public function approve(Request $request, string $reference, AdminIntegrationBookingReview $review): JsonResponse
+    {
+        return $this->review($request, $reference, $review, null);
+    }
+
+    public function reject(Request $request, string $reference, AdminIntegrationBookingReview $review): JsonResponse
+    {
+        $this->staff($request, 'Update:Booking');
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $reason = trim($data['reason']);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'A rejection reason is required.']);
+        }
+
+        return $this->review($request, $reference, $review, $reason);
+    }
+
+    public function bookings(Request $request): JsonResponse
+    {
+        $this->staff($request, 'ViewAny:Booking');
+        $data = $request->validate([
+            ...$this->paginationRules(),
+            ...$this->dateRules(),
+            'event_id' => ['sometimes', 'integer', 'min:1'],
+            'state' => ['sometimes', Rule::in(['pending_review', 'approved', 'rejected', 'cancelled'])],
+        ]);
+        $query = Booking::query()->select(['id', 'event_id', 'reference', 'state', 'created_at'])
+            ->when(isset($data['event_id']), fn ($query) => $query->where('event_id', $data['event_id']))
+            ->when(isset($data['state']), fn ($query) => $query->where('state', $data['state']));
+        $this->constrainDates($query, $data, 'created_at');
+
+        $page = $query->orderByDesc('id')->paginate($request->integer('per_page', 20), page: $request->integer('page', 1));
+        $page->through(fn (Booking $booking): array => [
+            'reference' => $booking->reference,
+            'event_id' => $booking->event_id,
+            'state' => (string) $booking->state->getValue(),
+            'created_at' => $booking->created_at?->toIso8601String(),
+        ]);
+
+        return response()->json($page);
+    }
+
+    public function payments(Request $request): JsonResponse
+    {
+        $this->staff($request, 'ViewAny:Payment');
+        $data = $request->validate([...$this->paginationRules(), ...$this->dateRules(required: true)]);
+        $query = Payment::query()->select(['id', 'reference', 'subject_type', 'subject_reference', 'state', 'paid_at', 'amount_baisa', 'currency']);
+        $this->constrainDates($query, $data, 'paid_at');
+
+        return response()->json($query->orderByDesc('paid_at')->orderByDesc('id')
+            ->paginate($request->integer('per_page', 20), page: $request->integer('page', 1)));
+    }
+
+    public function refunds(Request $request): JsonResponse
+    {
+        $this->staff($request, 'ViewAny:PaymentRefund');
+        $data = $request->validate([...$this->paginationRules(), ...$this->dateRules(required: true)]);
+        $query = PaymentRefund::query()->select(['id', 'reference', 'payment_id', 'state', 'processed_at', 'amount_baisa', 'currency'])
+            ->where('state', PaymentRefundState::Succeeded->value);
+        $this->constrainDates($query, $data, 'processed_at');
+
+        return response()->json($query->orderByDesc('processed_at')->orderByDesc('id')
+            ->paginate($request->integer('per_page', 20), page: $request->integer('page', 1)));
+    }
+
+    public function orders(Request $request): JsonResponse
+    {
+        $this->staff($request, 'ViewAny:Order');
+        $data = $request->validate([...$this->paginationRules(), ...$this->dateRules()]);
+        $query = Order::query()->select(['id', 'reference', 'status', 'created_at', 'paid_at', 'total_baisa', 'currency']);
+        $this->constrainDates($query, $data, 'created_at');
+        $page = $query->orderByDesc('id')->paginate($request->integer('per_page', 20), page: $request->integer('page', 1));
+        $orders = array_map(static function (Order $order): array {
+            $paidAt = $order->getAttribute('paid_at');
+
+            return [
+                'reference' => $order->reference,
+                'status' => (string) $order->status->getValue(),
+                'created_at' => $order->created_at?->toIso8601String(),
+                'paid_at' => $paidAt instanceof DateTimeInterface ? $paidAt->format(DATE_ATOM) : null,
+                'total_baisa' => $order->total_baisa,
+                'currency' => $order->currency,
+            ];
+        }, $page->items());
+
+        return response()->json([...$page->toArray(), 'data' => $orders]);
+    }
+
+    public function storeRefunds(Request $request): JsonResponse
+    {
+        $this->staff($request, 'ViewAny:OrderRefundRequest');
+        $data = $request->validate([...$this->paginationRules(), ...$this->dateRules(required: true)]);
+        $query = OrderRefundRequest::query()->select(['id', 'reference', 'order_id', 'payment_refund_id', 'status', 'paid_at', 'amount_baisa', 'currency'])
+            ->where('status', 'paid');
+        $this->constrainDates($query, $data, 'paid_at');
+
+        return response()->json($query->orderByDesc('paid_at')->orderByDesc('id')
+            ->paginate($request->integer('per_page', 20), page: $request->integer('page', 1)));
+    }
+
+    public function customers(Request $request): JsonResponse
+    {
+        $this->staff($request, 'ViewAny:Customer');
+        $data = $request->validate([...$this->paginationRules(), ...$this->dateRules()]);
+        $query = Customer::query()->select(['id', 'name', 'created_at']);
+        $this->constrainDates($query, $data, 'created_at');
+
+        return response()->json($query->orderByDesc('id')->paginate($request->integer('per_page', 20), page: $request->integer('page', 1)));
+    }
+
+    private function review(Request $request, string $reference, AdminIntegrationBookingReview $review, ?string $reason): JsonResponse
+    {
+        abort_unless(config('byruhaa.admin_integration.review_enabled'), 403, 'Booking review via the integration is disabled.');
+        $staff = $this->staff($request, $reason === null ? 'Approve:Booking' : 'Update:Booking');
+        $outcome = 'error';
+        try {
+            $result = $review->review($staff, $reference, $reason);
+            $outcome = $result['status'];
+
+            return response()->json(['data' => $result]);
+        } catch (HttpExceptionInterface $exception) {
+            $outcome = (string) $exception->getStatusCode();
+
+            throw $exception;
+        } finally {
+            Log::info('admin_integration.booking_review', [
+                'staff_id' => $staff->id,
+                'reference' => $reference,
+                'operation' => $reason === null ? 'approve' : 'reject',
+                'outcome' => $outcome,
+            ]);
+        }
+    }
+
+    private function staff(Request $request, string $permission): User
+    {
+        $user = $request->attributes->get('adminIntegrationStaff');
+        abort_unless($user instanceof User && $user->checkPermissionTo($permission, 'web'), 403, 'Staff permission required.');
+
+        return $user;
+    }
+
+    /** @return array<string, list<string>> */
+    private function paginationRules(): array
+    {
+        return ['page' => ['sometimes', 'integer', 'min:1', 'max:1000'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:50']];
+    }
+
+    /** @return array<string, list<string>> */
+    private function dateRules(bool $required = false): array
+    {
+        return [
+            'from' => [$required ? 'required' : 'required_with:to', 'date_format:Y-m-d'],
+            'to' => [$required ? 'required' : 'required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ];
+    }
+
+    /**
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array<string, mixed>  $data
+     */
+    private function constrainDates(Builder $query, array $data, string $column): void
+    {
+        if (! isset($data['from'], $data['to'])) {
+            return;
+        }
+
+        $start = CarbonImmutable::parse((string) $data['from'], 'Asia/Muscat')->startOfDay();
+        $end = CarbonImmutable::parse((string) $data['to'], 'Asia/Muscat')->startOfDay()->addDay();
+        if ($start->diffInDays($end) > 93) {
+            throw ValidationException::withMessages(['to' => 'Choose a period of up to 93 days.']);
+        }
+
+        $query->where($column, '>=', $start->utc())->where($column, '<', $end->utc());
+    }
+}
