@@ -5,6 +5,8 @@ namespace App\Services\Webhooks;
 use App\Enums\WebhookDeliveryStatus;
 use App\Jobs\UchatWebhookJob;
 use App\Models\WebhookDelivery;
+use App\Modules\Identity\Models\Customer;
+use App\Modules\Identity\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -16,6 +18,8 @@ use Throwable;
 
 class UchatWebhookTransport
 {
+    public function __construct(private UchatWebhookMetadata $metadata) {}
+
     /** @return array{string, string, string}|null */
     public function configuration(): ?array
     {
@@ -38,13 +42,21 @@ class UchatWebhookTransport
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>|null  $auditPayload
      */
-    public function record(Model $subject, array $payload, ?array $auditPayload = null, ?string $deliveryKey = null): void
+    public function record(Model $subject, array $payload, ?array $auditPayload = null, ?string $deliveryKey = null, User|Customer|null $initiator = null): void
     {
         $configuration = $this->configuration();
         if ($configuration === null) {
             return;
         }
         [$url] = $configuration;
+
+        if (config('byruhaa.admin_integration.outbound_events_enabled')) {
+            $metadata = $this->metadata->for($payload, $initiator);
+            $payload = [...$payload, ...$metadata];
+            if ($auditPayload !== null) {
+                $auditPayload = [...$auditPayload, ...$metadata];
+            }
+        }
 
         DB::transaction(function () use ($subject, $payload, $auditPayload, $deliveryKey, $url): void {
             $delivery = WebhookDelivery::query()->firstOrCreate([

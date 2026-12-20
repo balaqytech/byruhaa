@@ -7,12 +7,14 @@ use App\Enums\PaymentState;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Modules\Finance\Actions\RefundPayment;
 use App\Modules\Finance\Models\Payment;
+use App\Modules\Identity\Models\User;
 use App\Support\Money\MoneyFactory;
 use App\Support\MoneyFormatter;
 use Brick\Math\Exception\MathException;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -146,6 +148,9 @@ class PaymentsTable
                     ->default(__('admin.refunds.default_reason')),
             ])
             ->action(function (Payment $record, RefundPayment $refundPayment, array $data): void {
+                $staff = Filament::auth()->user();
+                abort_unless($staff instanceof User, 403);
+
                 try {
                     $amountBaisa = MoneyFactory::decimalStringToMinorUnits((string) $data['amount'], $record->currency);
                 } catch (InvalidArgumentException|MathException) {
@@ -165,6 +170,7 @@ class PaymentsTable
                         $record,
                         $amountBaisa,
                         (string) $data['reason'],
+                        staff: $staff,
                     );
                 } catch (ValidationException $exception) {
                     throw $exception;

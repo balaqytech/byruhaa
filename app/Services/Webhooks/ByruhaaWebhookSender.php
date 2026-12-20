@@ -3,10 +3,14 @@
 namespace App\Services\Webhooks;
 
 use App\Enums\BookingInstallmentState;
+use App\Enums\PaymentRefundState;
 use App\Models\EventCancellation;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingInstallment;
+use App\Modules\Events\Models\Discount;
+use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventInterest;
+use App\Modules\Events\Models\EventPriceTier;
 use App\Modules\Events\Webhooks\EventWebhookPayload;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\PaymentRefund;
@@ -15,6 +19,7 @@ use App\Modules\Finance\Models\WalletTopUp;
 use App\Modules\Finance\Models\WalletWithdrawalRequest;
 use App\Modules\Identity\Models\Customer;
 use App\Modules\Identity\Models\MinorProfile;
+use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Webhooks\CustomerWebhookPayload;
 use App\Modules\Store\Models\Order;
 use App\Modules\Store\Models\OrderRefundRequest;
@@ -22,6 +27,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 class ByruhaaWebhookSender
 {
@@ -259,11 +265,10 @@ class ByruhaaWebhookSender
 
         $freshCustomer = Customer::query()->whereKey($customer->getKey())->firstOrFail();
 
-        $this->dispatchWebhook(
-            url: $url,
-            event: 'customer.registered',
-            webhookable: $freshCustomer,
-            payload: $this->customers->customerPayload('customer.registered', $freshCustomer, now()),
+        $this->transport->record(
+            $freshCustomer,
+            $this->customers->customerPayload('customer.registered', $freshCustomer, now()),
+            initiator: $freshCustomer,
         );
     }
 
@@ -402,6 +407,71 @@ class ByruhaaWebhookSender
             webhookable: $freshPayment,
             payload: $this->paymentPaidPayload($freshPayment, now()),
         );
+    }
+
+    /** @param list<string> $changedFields */
+    public function sendEventUpdated(Event $event, array $changedFields, User $staff): void
+    {
+        if (! config('byruhaa.admin_integration.outbound_events_enabled') || $changedFields === []) {
+            return;
+        }
+
+        $event->load([
+            'priceTiers' => fn ($query) => $query->orderBy('position')->orderBy('id'),
+            'discounts' => fn ($query) => $query->orderBy('id'),
+        ]);
+        $this->transport->record($event, [
+            'event' => 'event.updated',
+            'domain' => 'events',
+            'occurred_at' => now()->toJSON(),
+            'customer_phone' => null,
+            'data' => [
+                'changed_fields' => $changedFields,
+                'event' => [
+                    'id' => $event->id, 'name' => $event->name, 'slug' => $event->slug,
+                    'status' => $event->status->value, 'enrollment_status' => $event->enrollment_status->value,
+                    'starts_at' => $event->starts_at?->toJSON(), 'ends_at' => $event->ends_at?->toJSON(),
+                    'seat_capacity' => $event->seat_capacity, 'remaining_seats' => $event->remainingSeats(),
+                    'price_baisa' => $event->price_baisa, 'currency' => $event->currency,
+                    'price_tiers' => $event->priceTiers->map(fn (EventPriceTier $tier): array => $tier->only([
+                        'id', 'name', 'position', 'price_baisa', 'currency', 'seat_capacity', 'is_active',
+                    ]))->values()->all(),
+                    'discounts' => $event->discounts->map(fn (Discount $discount): array => $discount->only([
+                        'id', 'name', 'amount_baisa', 'currency', 'is_active', 'starts_at', 'ends_at', 'minimum_family_members', 'maximum_family_members',
+                    ]))->values()->all(),
+                ],
+            ],
+        ], deliveryKey: 'event-update:'.Str::uuid(), initiator: $staff);
+    }
+
+    public function sendAdminRefundCreated(PaymentRefund $refund, User $staff): void
+    {
+        if (! config('byruhaa.admin_integration.outbound_events_enabled')
+            || ! in_array($refund->state, [PaymentRefundState::Pending, PaymentRefundState::ManualRequired], true)) {
+            return;
+        }
+
+        $refund->loadMissing('payment.bookingInstallment.paymentSchedule.booking.customer');
+        $payment = $refund->payment;
+        $booking = $payment->bookingInstallment?->paymentSchedule?->booking;
+        $domain = match (true) {
+            $booking !== null => 'events',
+            $payment->subject_type === 'store_order' => 'coffee',
+            $payment->subject_type === 'wallet_topup' => 'wallet',
+            default => 'finance',
+        };
+
+        $this->transport->record($refund, [
+            'event' => 'refund.created',
+            'domain' => $domain,
+            'occurred_at' => now()->toJSON(),
+            'customer_phone' => $booking?->customer?->phone_number,
+            'data' => [
+                'refund' => ['reference' => $refund->reference, 'status' => $refund->state->value, 'amount_baisa' => $refund->amount_baisa, 'currency' => $refund->currency],
+                'payment' => ['reference' => $payment->reference],
+                'booking' => $booking === null ? null : ['reference' => $booking->reference],
+            ],
+        ], deliveryKey: 'admin-refund:'.$refund->state->value, initiator: $staff);
     }
 
     public function sendEventCancelled(EventCancellation $cancellation): void

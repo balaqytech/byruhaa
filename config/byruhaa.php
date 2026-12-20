@@ -39,6 +39,7 @@ return [
     ],
 
     'admin_integration' => [
+        'outbound_events_enabled' => filter_var(env('BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'enabled' => filter_var(env('BYRUHAA_ADMIN_INTEGRATION_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'review_enabled' => filter_var(env('BYRUHAA_ADMIN_BOOKING_REVIEW_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'token' => env('BYRUHAA_ADMIN_INTEGRATION_TOKEN'),

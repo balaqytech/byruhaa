@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Discounts\Tables;
 
 use App\Modules\Events\Models\Discount;
+use App\Modules\Events\Services\EventEditWebhook;
 use App\Support\MoneyFormatter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -10,11 +11,14 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 
 class DiscountsTable
 {
     public static function configure(Table $table): Table
     {
+        $before = [];
+
         return $table
             ->columns([
                 TextColumn::make('name')
@@ -56,7 +60,17 @@ class DiscountsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->databaseTransaction()
+                        ->before(function (Collection $records) use (&$before): void {
+                            $eventIds = $records
+                                ->filter(fn ($record): bool => $record instanceof Discount)
+                                ->map(fn (Discount $record): ?int => $record->event_id)
+                                ->all();
+                            $before = app(EventEditWebhook::class)->captureDiscounts(array_values($eventIds));
+                        })
+                        ->after(function () use (&$before): void {
+                            app(EventEditWebhook::class)->publishDiscounts($before);
+                        }),
                 ]),
             ]);
     }
