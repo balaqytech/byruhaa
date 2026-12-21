@@ -260,3 +260,58 @@ test('financial and customer lists expose only allowed summaries', function () {
         ->assertOk()->assertJsonPath('data.0.name', $customer->name)->assertJsonMissingPath('data.0.phone_number');
     $this->getJson(ADMIN_TEST_PATH.'/store/refunds?from=2026-12-20&to=2026-12-20')->assertForbidden();
 });
+
+test('administrative customer search matches a name substring and treats wildcards literally', function (): void {
+    adminIntegrationEmployee('ViewAny:Customer');
+    $matched = Customer::factory()->create(['name' => 'أحمد سعيد']);
+    $literal = Customer::factory()->create(['name' => 'Synthetic %_ record']);
+    Customer::factory()->create(['name' => 'SyntheticXXrecord']);
+
+    $this->withToken(ADMIN_TEST_TOKEN)->getJson(ADMIN_TEST_PATH.'/customers?search='.rawurlencode('أحمد'))
+        ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $matched->id)
+        ->assertJsonMissingPath('data.0.phone_number')->assertJsonMissingPath('data.0.email');
+    $this->getJson(ADMIN_TEST_PATH.'/customers?search='.rawurlencode('%_'))
+        ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $literal->id);
+    $this->getJson(ADMIN_TEST_PATH.'/customers?search=x')->assertUnprocessable();
+});
+
+test('customer detail is separately authorized and returns only owned, paginated and minimized records', function (): void {
+    $staff = adminIntegrationEmployee('ViewAny:Customer');
+    $customer = Customer::factory()->create(['name' => 'Synthetic guardian', 'email' => 'private@example.test']);
+    $other = Customer::factory()->create();
+    $first = FamilyMember::factory()->for($customer)->create();
+    $second = FamilyMember::factory()->for($customer)->create();
+    FamilyMember::factory()->for($other)->create();
+    $booking = Booking::factory()->for($customer)->create();
+    Booking::factory()->for($other)->create();
+    $order = Order::factory()->create(['customer_id' => $customer->id, 'customer_email' => 'order-contact@example.test']);
+    Order::factory()->create(['customer_id' => $other->id]);
+    $url = ADMIN_TEST_PATH.'/customers/'.$customer->id;
+
+    $this->getJson($url)->assertUnauthorized();
+    $this->withToken(ADMIN_TEST_TOKEN)->getJson($url)->assertForbidden();
+    $staff->givePermissionTo(Permission::findOrCreate('View:Customer', 'web'));
+
+    $this->getJson($url.'?per_page=1')
+        ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('data.id', $customer->id)
+        ->assertJsonPath('data.family_members.total', 2)
+        ->assertJsonPath('data.family_members.data.0.id', $first->id)
+        ->assertJsonMissingPath('data.bookings')->assertJsonMissingPath('data.orders')
+        ->assertJsonMissingPath('data.phone_number')->assertJsonMissingPath('data.email')
+        ->assertJsonMissingPath('data.family_members.data.0.birth_date')
+        ->assertJsonMissingPath('data.family_members.data.0.medical_notes');
+
+    $staff->givePermissionTo(Permission::findOrCreate('ViewAny:Booking', 'web'), Permission::findOrCreate('ViewAny:Order', 'web'));
+    $this->getJson($url.'?per_page=1&family_members_page=2')
+        ->assertOk()->assertJsonPath('data.family_members.data.0.id', $second->id)
+        ->assertJsonPath('data.bookings.total', 1)->assertJsonPath('data.bookings.data.0.reference', $booking->reference)
+        ->assertJsonPath('data.bookings.data.0.event_title', $booking->event->name)
+        ->assertJsonPath('data.orders.total', 1)->assertJsonPath('data.orders.data.0.reference', $order->reference)
+        ->assertJsonMissingPath('data.orders.data.0.customer_phone')
+        ->assertJsonMissingPath('data.orders.data.0.customer_email')
+        ->assertJsonMissingPath('data.orders.data.0.payment_token');
+
+    $this->getJson($url.'?bookings_page=0')->assertUnprocessable();
+    $this->getJson(ADMIN_TEST_PATH.'/customers/999999999')->assertNotFound();
+});

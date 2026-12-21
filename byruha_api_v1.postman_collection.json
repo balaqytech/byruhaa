@@ -17,6 +17,14 @@
   },
   "variable": [
     {
+      "key": "admin_customer_search",
+      "value": "Synthetic"
+    },
+    {
+      "key": "admin_customer_id",
+      "value": ""
+    },
+    {
       "key": "admin_integration_token",
       "value": "",
       "type": "string"
@@ -351,7 +359,7 @@
           "response": []
         },
         {
-          "name": "List registered customers",
+          "name": "Search registered customers by name",
           "request": {
             "method": "GET",
             "header": [
@@ -360,9 +368,43 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/api/v1/integrations/admin/customers"
+            "url": "{{base_url}}/api/v1/integrations/admin/customers?search={{admin_customer_search}}&per_page=10",
+            "description": "Requires ViewAny:Customer. Remove search to list all authorized customers. Select the correct ID when names are similar or duplicated."
           },
           "response": []
+        },
+        {
+          "name": "Get customer and linked records",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/customers/{{admin_customer_id}}",
+            "description": "Requires View:Customer. Includes family_members; bookings/orders are included only with ViewAny:Booking and ViewAny:Order. Use section-specific page parameters and shared per_page. Response never contains contact details."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorized customer detail is minimized', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.include.all.keys('id', 'name', 'created_at', 'family_members');",
+                  "  pm.expect(data.family_members.data).to.be.an('array');",
+                  "  pm.expect(data).to.not.have.any.keys('phone', 'phone_number', 'email', 'address');",
+                  "  for (const member of data.family_members.data) pm.expect(member).to.have.all.keys('id', 'name', 'grade');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

@@ -50,6 +50,7 @@ test('the API route contract separates public, customer UChat, and private admin
         'store.orders.index' => ['GET', 'store/orders'],
         'store.refunds.index' => ['GET', 'store/refunds'],
         'customers.index' => ['GET', 'customers'],
+        'customers.show' => ['GET', 'customers/{id}'],
     ];
 
     expect($adminRoutes)->toHaveCount(count($adminContract));
