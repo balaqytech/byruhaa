@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\EventEnrollmentStatus;
 use App\Enums\EventStatus;
-use App\Modules\Events\Actions\BuildEventPriceTierOffer;
 use App\Modules\Events\Actions\RenderEventLandingPage;
 use App\Modules\Events\Models\Event;
 use App\Modules\Store\Actions\BrowseProduct;
@@ -18,7 +17,6 @@ class PublicSiteController extends Controller
 {
     public function __construct(
         private readonly RenderEventLandingPage $renderEventLandingPage,
-        private readonly BuildEventPriceTierOffer $buildEventPriceTierOffer,
     ) {}
 
     public function home(): View

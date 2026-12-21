@@ -8,7 +8,7 @@ test('login screen can be rendered', function () {
 
     $response->assertOk()
         ->assertSee('logo-dark.png', false)
-        ->assertSee(route('affiliate.login'), false)
+        ->assertSee(route('register'), false)
         ->assertSee('data-icon="home-01"', false)
         ->assertDontSee('cdn.hugeicons.com', false);
 });

@@ -90,13 +90,39 @@ class StoreCatalogSeeder extends Seeder
             throw new \RuntimeException('The previous active products fixture could not be read.');
         }
 
-        return [
-            ...json_decode($contents, true, 512, JSON_THROW_ON_ERROR),
-            ...json_decode($previouslyActiveContents, true, 512, JSON_THROW_ON_ERROR),
-        ];
+        return [...$this->decodeProducts($contents), ...$this->decodeProducts($previouslyActiveContents)];
     }
 
-    /** @return list<array{name: string, sku: string, price_baisa: int, member_price_baisa: int|null}> */
+    /** @return list<array<string, mixed>> */
+    private function decodeProducts(string $contents): array
+    {
+        $rows = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            throw new \RuntimeException('Expected a list in the store catalog fixture.');
+        }
+
+        $products = [];
+        foreach ($rows as $row) {
+            if (! is_array($row) || array_filter(array_keys($row), is_int(...)) !== []) {
+                throw new \RuntimeException('Invalid product row in the store catalog fixture.');
+            }
+
+            $product = [];
+            foreach ($row as $key => $value) {
+                if (is_string($key)) {
+                    $product[$key] = $value;
+                }
+            }
+            $products[] = $product;
+        }
+
+        return $products;
+    }
+
+    /**
+     * @param  array<string, mixed>  $productData
+     * @return list<array{name: string, sku: string, price_baisa: int, member_price_baisa: int|null}>
+     */
     private function optionsFor(array $productData): array
     {
         $baseOption = [

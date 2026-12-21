@@ -27,9 +27,10 @@ class UserFactory extends Factory
             $staffRole = Role::findOrCreate('staff', 'web');
 
             if ($staffRole->permissions()->doesntExist()) {
-                $staffRole->givePermissionTo(collect(config('filament-shield.staff_permissions'))
-                    ->map(fn (string $name): Permission => Permission::findOrCreate($name, 'web'))
-                    ->all());
+                $permissions = config('filament-shield.staff_permissions', []);
+                foreach (is_array($permissions) ? $permissions : [] as $name) {
+                    $staffRole->givePermissionTo(Permission::findOrCreate($name, 'web'));
+                }
             }
 
             $user->assignRole($staffRole);

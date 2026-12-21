@@ -6,9 +6,14 @@ use App\Modules\Identity\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/**
+ * @property Carbon $business_date
+ * @property list<string>|null $issues
+ */
 #[Fillable(['cashier_user_id', 'business_date', 'opening_float_baisa', 'receipts_baisa', 'refunds_baisa', 'withdrawals_baisa', 'expected_baisa', 'counted_baisa', 'difference_baisa', 'status', 'issues', 'closed_by_user_id', 'notes'])]
 class CashClosure extends Model implements AuditableContract
 {

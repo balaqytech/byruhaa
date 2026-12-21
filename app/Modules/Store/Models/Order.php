@@ -27,6 +27,7 @@ use Spatie\ModelStates\HasStates;
  * @property int|null $minor_profile_id
  * @property string $payment_method
  * @property Carbon|null $pickup_at
+ * @property Carbon|null $paid_at
  * @property-read Money $subtotal
  * @property-read Money $vat
  * @property-read Money $total

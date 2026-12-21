@@ -28,7 +28,7 @@ class ValidateCategoryImage
 
             if (! $image
                 || ! in_array($image->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-                || $image->size === null
+                || $image->getRawOriginal('size') === null
                 || $image->size > 5 * 1024 * 1024) {
                 $validator->errors()->add('image_id', __('admin.store.category_media.invalid_image'));
             }

@@ -2,6 +2,8 @@
 
 namespace App\Modules\Store\Http\Requests;
 
+use App\Modules\Identity\Models\Customer;
+use App\Modules\Store\Models\Order;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +14,11 @@ class OrderRefundFormRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return (int) $this->route('order')?->customer_id === (int) $this->user('customer')?->getAuthIdentifier();
+        $order = $this->route('order');
+        $customer = $this->user('customer');
+
+        return $order instanceof Order && $customer instanceof Customer
+            && (int) $order->customer_id === $customer->id;
     }
 
     /**

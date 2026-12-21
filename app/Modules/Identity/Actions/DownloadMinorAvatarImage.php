@@ -25,7 +25,7 @@ class DownloadMinorAvatarImage
             if (in_array($response->status(), [301, 302, 303, 307, 308], true)) {
                 $location = $response->header('Location');
 
-                if (! is_string($location) || trim($location) === '') {
+                if (trim($location) === '') {
                     throw $this->invalidUrl();
                 }
 
