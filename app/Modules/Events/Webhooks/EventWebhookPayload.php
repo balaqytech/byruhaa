@@ -5,10 +5,14 @@ namespace App\Modules\Events\Webhooks;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingFamilyMember;
 use App\Modules\Events\Models\EventInterest;
+use App\Modules\Events\Services\BookingPaymentSummary;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 class EventWebhookPayload
 {
+    public function __construct(private BookingPaymentSummary $paymentSummary) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -75,6 +79,17 @@ class EventWebhookPayload
      */
     public function bookingPayload(string $eventName, Booking $booking, CarbonInterface $occurredAt): array
     {
+        $summary = [];
+        if (config('byruhaa.admin_integration.outbound_events_enabled')) {
+            $this->paymentSummary->load(new Collection([$booking]));
+            $summary = [
+                ...$this->paymentSummary->forBooking($booking),
+                'participant_count' => $booking->familyMembers->count(),
+                'updated_at' => $booking->updated_at?->toIso8601String(),
+                'reviewed_at' => $booking->reviewed_at?->toIso8601String(),
+            ];
+        }
+
         return [
             'event' => $eventName,
             'customer_phone' => $booking->customer?->phone_number,
@@ -84,6 +99,7 @@ class EventWebhookPayload
                     'id' => $booking->id,
                     'reference' => $booking->reference,
                     'status' => $booking->state->getValue(),
+                    ...$summary,
                     ...($eventName === 'booking.cancelled' ? ['reason' => $booking->cancellation_reason, 'cancellation_id' => $booking->event?->cancellation?->id] : []),
                     'customer_panel_url' => route('customer.bookings.show', $booking),
                 ],

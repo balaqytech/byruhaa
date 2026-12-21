@@ -40,6 +40,7 @@ Route::prefix('v1')
                 Route::get('store/orders', [AdminIntegrationController::class, 'orders'])->name('store.orders.index');
                 Route::get('store/refunds', [AdminIntegrationController::class, 'storeRefunds'])->name('store.refunds.index');
                 Route::get('customers', [AdminIntegrationController::class, 'customers'])->name('customers.index');
+                Route::get('customers/{id}', [AdminIntegrationController::class, 'customer'])->whereNumber('id')->name('customers.show');
             });
 
         Route::middleware([LocalizeUchatResponse::class, AuthenticateUchat::class, 'throttle:uchat', ResolveUchatIdentity::class])
