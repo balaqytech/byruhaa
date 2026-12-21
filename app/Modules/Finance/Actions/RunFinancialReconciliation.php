@@ -58,8 +58,9 @@ class RunFinancialReconciliation
             }
         }
         foreach (Order::query()->where('payment_method', 'cash')->whereNotNull('paid_at')->whereDate('paid_at', '<=', $asOfDate)->selectRaw('pos_cashier_user_id, DATE(paid_at) as business_day')->distinct()->get() as $cashDay) {
-            if ($cashDay->pos_cashier_user_id === null || ! CashClosure::query()->where('cashier_user_id', $cashDay->pos_cashier_user_id)->whereDate('business_date', $cashDay->business_day)->exists()) {
-                $addIssue('Cash', ($cashDay->business_day ?? $asOfDate).'/'.($cashDay->pos_cashier_user_id ?? 'unknown'), 'pending', 'Paid Cash POS activity has no daily cashier closure.', 'Cashier / Finance');
+            $businessDay = (string) ($cashDay->getAttribute('business_day') ?? $asOfDate);
+            if ($cashDay->pos_cashier_user_id === null || ! CashClosure::query()->where('cashier_user_id', $cashDay->pos_cashier_user_id)->whereDate('business_date', $businessDay)->exists()) {
+                $addIssue('Cash', $businessDay.'/'.($cashDay->pos_cashier_user_id ?? 'unknown'), 'pending', 'Paid Cash POS activity has no daily cashier closure.', 'Cashier / Finance');
             }
         }
         foreach (WalletWithdrawalRequest::query()->whereIn('status', ['pending', 'approved', 'paying', 'manual_review'])->get() as $withdrawal) {
@@ -133,7 +134,7 @@ class RunFinancialReconciliation
         }
         $rows = [];
         foreach (preg_split('/\R/', trim(Storage::disk('local')->get($path))) ?: [] as $line) {
-            $columns = array_map('trim', str_getcsv($line));
+            $columns = array_map(static fn (?string $value): string => trim($value ?? ''), str_getcsv($line));
             if ($columns === ['reference', 'amount_baisa']) {
                 continue;
             }

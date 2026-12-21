@@ -52,7 +52,7 @@ class ProductDetail extends Component
     public function mount(Product $product): void
     {
         $this->slug = $product->slug;
-        $this->selectedOptionId = $product->options->firstWhere('is_default', true)?->id
+        $this->selectedOptionId = $product->options->firstWhere('is_default', true)->id
             ?? $product->options->first()?->id;
         $this->cartToken = session('store_cart_token');
     }

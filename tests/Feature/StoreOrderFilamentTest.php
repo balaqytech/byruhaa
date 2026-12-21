@@ -79,6 +79,7 @@ test('stock adjustment requires its custom permission in addition to product acc
     $operator = User::factory()->create();
     $operator->syncRoles(Role::findOrCreate('product_operator', 'web'));
     $operator->givePermissionTo(Permission::findOrCreate('ViewAny:Product', 'web'));
+    $operator->givePermissionTo(Permission::findOrCreate('ViewAny:ProductOption', 'web'));
     $operator->givePermissionTo(Permission::findOrCreate('Update:Product', 'web'));
     $product = Product::factory()->create();
     $option = $product->defaultOption()->firstOrFail();

@@ -38,6 +38,14 @@ return [
         'consent_policy_text' => env('WALLET_CONSENT_POLICY_TEXT', 'guardian-consent-wallet-spending'),
     ],
 
+    'admin_integration' => [
+        'outbound_events_enabled' => filter_var(env('BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'enabled' => filter_var(env('BYRUHAA_ADMIN_INTEGRATION_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'review_enabled' => filter_var(env('BYRUHAA_ADMIN_BOOKING_REVIEW_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'token' => env('BYRUHAA_ADMIN_INTEGRATION_TOKEN'),
+        'staff_user_id' => (int) env('BYRUHAA_ADMIN_INTEGRATION_STAFF_USER_ID', 0),
+    ],
+
     'uchat' => [
         'api_token' => env('UCHAT_API_TOKEN'),
         'webhook_url' => env('UCHAT_WEBHOOK_URL'),

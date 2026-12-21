@@ -17,7 +17,8 @@ class RegenerateEventContracts extends Command
      */
     public function handle(ContractRenderer $contractRenderer): int
     {
-        $ids = collect($this->argument('ids'))
+        $arguments = $this->argument('ids');
+        $ids = collect(is_array($arguments) ? $arguments : [])
             ->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)
             ->filter(fn (int $id): bool => $id > 0)
             ->values();

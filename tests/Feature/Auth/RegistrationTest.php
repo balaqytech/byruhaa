@@ -11,7 +11,7 @@ test('registration screen can be rendered', function () {
 
     $response->assertOk()
         ->assertSee('logo-dark.png', false)
-        ->assertSee(route('affiliate.register'), false)
+        ->assertSee(route('login'), false)
         ->assertSee('data-icon="user-circle"', false)
         ->assertDontSee('cdn.hugeicons.com', false);
 });

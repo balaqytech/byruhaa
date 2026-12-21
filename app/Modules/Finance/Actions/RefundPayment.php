@@ -12,6 +12,8 @@ use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\PaymentRefund;
 use App\Modules\Finance\Models\WalletTopUp;
 use App\Modules\Finance\Services\Payments\PaymentGatewayManager;
+use App\Modules\Identity\Models\User;
+use App\Services\Webhooks\ByruhaaWebhookSender;
 use App\Support\Money\MoneyFactory;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
@@ -24,11 +26,16 @@ class RefundPayment
     public function __construct(
         private PaymentGatewayManager $paymentGateways,
         private CompletePaymentRefund $completePaymentRefund,
+        private ByruhaaWebhookSender $webhooks,
     ) {}
 
-    public function execute(Payment $payment, ?int $amountBaisa = null, string $reason = 'Customer refund'): PaymentRefund
-    {
-        $paymentRefund = DB::transaction(function () use ($payment, $amountBaisa, $reason): PaymentRefund {
+    public function execute(
+        Payment $payment,
+        ?int $amountBaisa = null,
+        string $reason = 'Customer refund',
+        ?User $staff = null,
+    ): PaymentRefund {
+        $paymentRefund = DB::transaction(function () use ($payment, $amountBaisa, $reason, $staff): PaymentRefund {
             $payment = Payment::query()
                 ->whereKey($payment->id)
                 ->with(['refunds', 'bookingInstallment'])
@@ -93,6 +100,10 @@ class RefundPayment
                 $walletTopUp->increment('reserved_refund_baisa', $refund->amount_baisa);
             }
 
+            if ($staff instanceof User) {
+                $this->webhooks->sendAdminRefundCreated($refund, $staff);
+            }
+
             return $refund;
         });
 
@@ -113,13 +124,19 @@ class RefundPayment
             $response = $this->gateway($paymentRefund->payment)->createRefund($payload);
         } catch (Throwable $exception) {
             $manualRequired = $this->requiresManualRefund($exception);
-            $paymentRefund->forceFill([
-                'state' => $manualRequired ? PaymentRefundState::ManualRequired : PaymentRefundState::Failed,
-                'provider_status' => $manualRequired ? 'manual_required' : 'failed',
-                'response_payload' => $this->exceptionPayload($exception),
-                'manual_required_at' => $manualRequired ? now() : null,
-                'processed_at' => now(),
-            ])->save();
+            DB::transaction(function () use ($paymentRefund, $manualRequired, $exception, $staff): void {
+                $paymentRefund->forceFill([
+                    'state' => $manualRequired ? PaymentRefundState::ManualRequired : PaymentRefundState::Failed,
+                    'provider_status' => $manualRequired ? 'manual_required' : 'failed',
+                    'response_payload' => $this->exceptionPayload($exception),
+                    'manual_required_at' => $manualRequired ? now() : null,
+                    'processed_at' => now(),
+                ])->save();
+
+                if ($manualRequired && $staff instanceof User) {
+                    $this->webhooks->sendAdminRefundCreated($paymentRefund, $staff);
+                }
+            });
 
             if (! $manualRequired) {
                 $this->releaseWalletTopUpReservation($paymentRefund);

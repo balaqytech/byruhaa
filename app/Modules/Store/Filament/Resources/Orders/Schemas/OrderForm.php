@@ -28,6 +28,7 @@ use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -183,7 +184,7 @@ class OrderForm
                             Select::make('payment_method')
                                 ->label(__('admin.store.admin_order.payment_method'))
                                 ->helperText(fn (callable $get): ?string => $get('payment_method') === 'thawani'
-                                    ? __('admin.store.admin_order.payment_window', ['minutes' => max(1, app(StoreSettings::class)->reservation_duration_minutes)])
+                                    ? Lang::string('admin.store.admin_order.payment_window', ['minutes' => max(1, app(StoreSettings::class)->reservation_duration_minutes)])
                                     : null)
                                 ->options(fn (callable $get): array => filled($get('minor_profile_id'))
                                     ? ['thawani' => __('admin.store.admin_order.direct_payment'), 'wallet' => __('admin.store.admin_order.minor_wallet')]

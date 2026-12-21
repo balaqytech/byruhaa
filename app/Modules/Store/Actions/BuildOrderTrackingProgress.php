@@ -3,6 +3,7 @@
 namespace App\Modules\Store\Actions;
 
 use App\Modules\Store\Models\Order;
+use Illuminate\Support\Facades\Lang;
 
 class BuildOrderTrackingProgress
 {
@@ -34,8 +35,9 @@ class BuildOrderTrackingProgress
 
         $steps = array_map(
             fn (array $step, int $index): array => [
-                ...$step,
-                'label' => __('admin.store.order_statuses.'.$step['status']),
+                'status' => $step['status'],
+                'icon' => $step['icon'],
+                'label' => Lang::string('admin.store.order_statuses.'.$step['status']),
                 'reached' => $index <= $currentIndex,
                 'current' => ! $isException && $index === $currentIndex,
             ],
@@ -47,7 +49,7 @@ class BuildOrderTrackingProgress
             'steps' => $steps,
             'completed_segments' => $currentIndex,
             'total_segments' => $totalSegments,
-            'status_label' => __('admin.store.order_statuses.'.$status),
+            'status_label' => Lang::string('admin.store.order_statuses.'.$status),
             'message' => $this->message($status),
             'remaining' => $this->remaining($status, array_column(array_slice($steps, $currentIndex + 1), 'label')),
             'is_exception' => $isException,
@@ -59,11 +61,11 @@ class BuildOrderTrackingProgress
     private function operationalStatus(Order $order, string $status): string
     {
         if (in_array($status, ['refund_pending', 'refunded'], true)) {
-            return $order->statusHistory->firstWhere('to_status', 'refund_pending')?->from_status ?? 'pending_payment';
+            return $order->statusHistory->firstWhere('to_status', 'refund_pending')->from_status ?? 'pending_payment';
         }
 
         if (in_array($status, ['rejected', 'cancelled'], true)) {
-            return $order->statusHistory->firstWhere('to_status', $status)?->from_status ?? 'pending_payment';
+            return $order->statusHistory->firstWhere('to_status', $status)->from_status ?? 'pending_payment';
         }
 
         return $status === 'expired' ? 'pending_payment' : $status;

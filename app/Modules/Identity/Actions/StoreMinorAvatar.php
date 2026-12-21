@@ -87,13 +87,14 @@ class StoreMinorAvatar
         $mime = $image['mime'] ?? null;
         $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
-        if (strlen($contents) > 2 * 1024 * 1024
+        if ($image === false
+            || strlen($contents) > 2 * 1024 * 1024
             || ($declaredMime !== null && $mime !== $declaredMime)
             || ! isset($extensions[$mime])
-            || ($image[0] ?? 0) < 1
-            || ($image[1] ?? 0) < 1
-            || ($image[0] ?? 0) > 2048
-            || ($image[1] ?? 0) > 2048) {
+            || $image[0] < 1
+            || $image[1] < 1
+            || $image[0] > 2048
+            || $image[1] > 2048) {
             throw ValidationException::withMessages([$errorKey => 'الصورة يجب أن تكون JPEG أو PNG أو WebP، بحجم لا يتجاوز ٢ ميغابايت وأبعاد لا تتجاوز ٢٠٤٨ بكسل.']);
         }
 

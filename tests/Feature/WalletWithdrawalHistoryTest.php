@@ -10,7 +10,7 @@ use App\Modules\Identity\Models\MinorProfile;
 use App\Modules\Identity\Models\User;
 
 test('staff can view the withdrawal audit history with actors and changes', function (): void {
-    config(['audit.console' => true]);
+    config(['audit.console' => true, 'byruhaa.wallets.enabled' => true]);
     $guardian = Customer::factory()->create(['phone_verified_at' => now()]);
     $profile = MinorProfile::factory()->for(FamilyMember::factory()->for($guardian))->create();
     $staff = User::factory()->admin()->create();

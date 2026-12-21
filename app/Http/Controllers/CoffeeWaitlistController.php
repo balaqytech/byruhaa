@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCoffeeWaitlistRequest;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 
 class CoffeeWaitlistController extends Controller
 {
@@ -19,6 +20,7 @@ class CoffeeWaitlistController extends Controller
                 'teacher' => 'معلّم',
                 'principal' => 'إدارة مدرسة',
                 'directorate' => 'مديرية التعليم',
+                default => throw ValidationException::withMessages(['role' => __('validation.in', ['attribute' => 'role'])]),
             },
             'name' => $validated['name'],
             'phone' => $validated['phone'],

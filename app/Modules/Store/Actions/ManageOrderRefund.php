@@ -60,10 +60,6 @@ class ManageOrderRefund
                     throw ValidationException::withMessages(['refund' => 'The 24-hour refund request window has expired.']);
                 }
             }
-            if ($windowOverride && $actorUserId === null) {
-                throw ValidationException::withMessages(['refund' => 'Only an administrator can override the refund window.']);
-            }
-
             $existing = OrderRefundRequest::query()->where('operation_key', $operationKey)->first();
             if ($existing instanceof OrderRefundRequest) {
                 $existingQuantities = $existing->lines()->whereNotNull('order_item_id')->pluck('quantity', 'order_item_id')->mapWithKeys(fn ($quantity, $itemId): array => [(int) $itemId => (int) $quantity])->all();
@@ -315,6 +311,7 @@ class ManageOrderRefund
                 'cash' => [LedgerAccount::CASH_ON_HAND_CODE, LedgerAccountType::Asset],
                 'wallet' => [LedgerAccount::WALLET_LIABILITY_CODE, LedgerAccountType::Liability],
                 'thawani' => [LedgerAccount::THAWANI_CLEARING_CODE, LedgerAccountType::Asset],
+                default => throw ValidationException::withMessages(['refund' => 'Unsupported Store refund payment method.']),
             };
             $lines = [];
             if ($refund->subtotal_baisa > 0) {
@@ -324,8 +321,9 @@ class ManageOrderRefund
                 $lines[] = ['code' => LedgerAccount::VAT_PAYABLE_CODE, 'name' => 'VAT payable', 'type' => LedgerAccountType::Liability, 'debit' => $refund->vat_baisa, 'credit' => 0];
             }
             $lines[] = ['code' => $creditCode, 'name' => $order->payment_method.' refund', 'type' => $creditType, 'debit' => 0, 'credit' => $refund->amount_baisa];
-            $refund->forceFill(['status' => 'paid', 'paid_by_user_id' => $actorUserId, 'paid_at' => now(), 'payout_reference' => $payoutReference, 'payment_refund_id' => $paymentRefund?->id])->save();
-            $this->postFinancialEvent->execute('store-refund:'.$refund->id, 'store_refund', 'store_refund', $refund->id, 'Store refund '.$refund->reference, $refund->currency, $refund->paid_at, $lines);
+            $paidAt = now();
+            $refund->forceFill(['status' => 'paid', 'paid_by_user_id' => $actorUserId, 'paid_at' => $paidAt, 'payout_reference' => $payoutReference, 'payment_refund_id' => $paymentRefund?->id])->save();
+            $this->postFinancialEvent->execute('store-refund:'.$refund->id, 'store_refund', 'store_refund', $refund->id, 'Store refund '.$refund->reference, $refund->currency, $paidAt, $lines);
 
             $paid = (int) $order->refundRequests()->where('status', 'paid')->sum('amount_baisa');
             if ($paid >= $order->total_baisa && $order->status->getValue() === OrderStatus::RefundPending->value) {
@@ -353,6 +351,7 @@ class ManageOrderRefund
         throw ValidationException::withMessages(['refund' => 'This employee cannot manage Store refunds.']);
     }
 
+    /** @return Builder<PaymentRefund> */
     private function paymentAttempts(OrderRefundRequest $refund): Builder
     {
         $base = 'store-refund:'.$refund->id;

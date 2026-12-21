@@ -135,6 +135,13 @@ test('staff can search and filter payments in filament', function () {
 });
 
 test('staff can refund a paid payment from the payment resource', function () {
+    config([
+        'byruhaa.admin_integration.outbound_events_enabled' => true,
+        'byruhaa.uchat.webhook_url' => 'https://n8n.example.test/receive',
+        'byruhaa.uchat.webhook_bearer_token' => 'outbound-test',
+        'byruhaa.uchat.webhook_signing_secret' => 'signing-test',
+    ]);
+
     Http::preventStrayRequests();
     Http::fake([
         'https://uatcheckout.thawani.om/api/v1/refunds' => Http::response([
@@ -174,6 +181,14 @@ test('staff can refund a paid payment from the payment resource', function () {
         ->and($refund->ledgerTransaction()->exists())->toBeTrue()
         ->and($payment->refresh()->state)->toBe(PaymentState::PartiallyRefunded)
         ->and($payment->refundableAmountBaisa())->toBe(5000);
+
+    $initiated = $refund->webhookDeliveries()->where('event', 'refund.created')->sole();
+    expect(data_get($initiated->dispatch_payload, 'data.refund.status'))->toBe('pending')
+        ->and(data_get($initiated->dispatch_payload, 'data.refund.reference'))->toBe($refund->reference)
+        ->and(data_get($initiated->dispatch_payload, 'actor.type'))->toBe('admin')
+        ->and(data_get($initiated->dispatch_payload, 'actor.name'))->toBe($staff->name)
+        ->and(data_get($initiated->dispatch_payload, 'domain'))->toBe('events')
+        ->and($refund->webhookDeliveries()->where('event', 'payment.refunded')->count())->toBe(1);
 
     Http::assertSent(function (Request $request): bool {
         return $request->url() === 'https://uatcheckout.thawani.om/api/v1/refunds'

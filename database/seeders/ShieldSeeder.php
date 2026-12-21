@@ -25,10 +25,11 @@ class ShieldSeeder extends Seeder
         static::makeRolesWithPermissions($rolesWithPermissions);
         static::makeDirectPermissions($directPermissions);
 
-        $staffPermissions = collect(config('filament-shield.staff_permissions', []))
-            ->map(fn (string $name): Permission => Permission::findOrCreate($name, 'web'))
-            ->all();
-        Role::findOrCreate('staff', 'web')->givePermissionTo($staffPermissions);
+        $staff = Role::findOrCreate('staff', 'web');
+        $permissions = config('filament-shield.staff_permissions', []);
+        foreach (is_array($permissions) ? $permissions : [] as $name) {
+            $staff->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
 
         $this->call(StaffWorkspaceRolesSeeder::class);
 

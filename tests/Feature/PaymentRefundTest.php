@@ -184,6 +184,51 @@ test('refund action records failed refund attempts when thawani rejects the requ
         ->and($paymentRefund->ledgerTransaction()->exists())->toBeFalse();
 });
 
+test('only an explicitly initiated staff refund emits pending and manual-required notification snapshots', function () {
+    config([
+        'byruhaa.admin_integration.outbound_events_enabled' => true,
+        'byruhaa.uchat.webhook_url' => 'https://n8n.example.test/receive',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://uatcheckout.thawani.om/api/v1/refunds' => Http::response([
+            'success' => false,
+            'description' => 'Manual refund required',
+            'code' => 4300,
+        ], 400),
+    ]);
+    $staff = User::factory()->create();
+    $payment = refundablePaymentFixture(amountBaisa: 12000);
+
+    expect(fn () => app(RefundPayment::class)->execute($payment, staff: $staff))
+        ->toThrow(ValidationException::class);
+    expect(fn () => app(RefundPayment::class)->execute($payment->refresh(), staff: $staff))
+        ->toThrow(ValidationException::class);
+
+    $systemPayment = refundablePaymentFixture(amountBaisa: 12001);
+    // An authenticated request alone does not make an automatic finance action administrative.
+    $this->actingAs($staff, 'web');
+    expect(fn () => app(RefundPayment::class)->execute($systemPayment))
+        ->toThrow(ValidationException::class);
+
+    $staffRefund = $payment->refunds()->sole();
+    $systemRefund = $systemPayment->refunds()->sole();
+    expect($staffRefund->state)->toBe(PaymentRefundState::ManualRequired)
+        ->and($systemRefund->state)->toBe(PaymentRefundState::ManualRequired)
+        ->and($systemRefund->webhookDeliveries()->where('event', 'refund.created')->exists())->toBeFalse();
+
+    $deliveries = $staffRefund->webhookDeliveries()->where('event', 'refund.created')->orderBy('id')->get();
+    expect($deliveries)->toHaveCount(2)
+        ->and($deliveries->map(fn ($delivery): mixed => data_get($delivery->dispatch_payload, 'data.refund.status'))->all())
+        ->toBe(['pending', 'manual_required'])
+        ->and($deliveries->map(fn ($delivery): mixed => data_get($delivery->dispatch_payload, 'data.refund.reference'))->unique()->values()->all())
+        ->toBe([$staffRefund->reference]);
+    foreach ($deliveries as $delivery) {
+        expect(data_get($delivery->dispatch_payload, 'actor'))->toBe(['type' => 'admin', 'name' => $staff->name])
+            ->and(data_get($delivery->dispatch_payload, 'domain'))->toBe('events');
+    }
+});
+
 test('thawani code 4300 reserves the amount for manual refund without financial side effects', function () {
     Http::preventStrayRequests();
     Http::fake([
