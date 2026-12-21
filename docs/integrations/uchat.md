@@ -383,7 +383,7 @@ All paths below start with /api/v1/integrations/admin. Grants are evaluated agai
 
 | Request | Staff permission | Filters / body |
 | --- | --- | --- |
-| GET /bookings | ViewAny:Booking | event_id, state, optional from/to on booking creation |
+| GET /bookings | ViewAny:Booking | reference (exact), event_id, state, optional from/to on booking creation |
 | POST /bookings/{reference}/approve | Approve:Booking | Empty body; only a pending booking can be approved |
 | POST /bookings/{reference}/reject | Update:Booking | Required reason string, up to 1000 characters; payments in progress or recorded require staff review |
 | GET /payments | ViewAny:Payment | Required from/to on paid_at; recorded payments, not a net-sales report |
@@ -393,6 +393,15 @@ All paths below start with /api/v1/integrations/admin. Grants are evaluated agai
 | GET /customers | ViewAny:Customer | Optional from/to on registration; only id, name and creation time |
 
 Lists return data, total, current_page and per_page (default 20, max 50, pages 1–1000). Date filters use inclusive Muscat calendar dates in YYYY-MM-DD, maximum 93 days. Amounts are integer baisa plus currency. Store refunds may link to the same Finance refund via payment_refund_id; do not sum both feeds as if disjoint. Store paid orders and payment records are also distinct views. Do not infer net collections without considering refunds and source.
+
+The private booking list keeps its existing pagination and fields. Each row also includes:
+
+- `event_title`, `customer_id`, and `customer_name` (parent/guardian; not the phone number).
+- `participants`: array of `{name, age, grade}`. The booking links to the registered participant profile, not a historical snapshot of name or grade. Age is in whole years on the booking creation date in Muscat. Missing values are null. No birth dates, schools, health notes, or contact details are returned.
+- `amount_baisa` (booking total), `paid_baisa` (verified collections less completed refunds, excluding pending payments and refunds), `currency`, and `payment_status`. Status is `not_required` for a zero total, otherwise `unpaid`, `partially_paid`, `paid`, or `refunded` if a previously collected payment was fully refunded and nothing remains collected. This is separate from the booking review `state`.
+- `updated_at`, `reviewed_at`, and `reviewer_name`. Review fields may be null; when reviewed via integration the reviewer is the configured staff account, not a verified WhatsApp user name.
+
+With administrative outbound events enabled, `booking.created`, `booking.approved`, `booking.cancelled`, and `booking.contracts_signed` add only `participant_count`, `amount_baisa`, `paid_baisa`, `currency`, `payment_status`, `updated_at`, and `reviewed_at` to `data.booking`. This is a snapshot at event generation. No new participant personal fields or reviewer names are sent to the shared webhook; existing fields are unchanged. To fetch current authorized details, query `GET /bookings?reference={{booking_reference}}&per_page=1` from the private workflow.
 
 Actions return data.reference and data.status (approved or rejected). Repeating the same decision by the same configured actor without changing a rejection reason is safe; opposing/stale decisions return 409. Invalid credentials return 401, missing permission or disabled reviews 403, unknown booking 404, invalid inputs 422, disabled/unconfigured integration 503. Approval creates contracts using the existing approval service and records booking.approved. Rejection retains rejected as the booking status and produces the existing booking.cancelled event with that status. An internal review reason is not included in the webhook. With booking review or administrative outbound events enabled, website/staff transitions to Rejected also emit this event; consumers must distinguish Rejected from Cancelled using data.booking.status. With both flags off, existing website rejection webhook behavior is unchanged.
 

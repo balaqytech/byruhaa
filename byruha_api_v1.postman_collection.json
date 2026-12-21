@@ -181,9 +181,62 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/api/v1/integrations/admin/bookings"
+            "url": "{{base_url}}/api/v1/integrations/admin/bookings?per_page=1",
+            "description": "Private booking review summary; requires ViewAny:Booking. Append &reference={{booking_reference}} to fetch the current record after a webhook. Amounts are integer baisa; contact and medical details are not returned."
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 Booking review summary (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/admin/bookings?per_page=1",
+                "description": "Private booking review summary; requires ViewAny:Booking. Append &reference={{booking_reference}} to fetch the current record after a webhook. Amounts are integer baisa; contact and medical details are not returned."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store, private"
+                }
+              ],
+              "body": "{\n  \"current_page\": 1,\n  \"data\": [\n    {\n      \"reference\": \"123456\",\n      \"event_id\": 42,\n      \"event_title\": \"Synthetic program\",\n      \"customer_id\": 21,\n      \"customer_name\": \"Synthetic guardian\",\n      \"participants\": [\n        {\n          \"name\": \"Synthetic attendee\",\n          \"age\": 10,\n          \"grade\": \"Grade 4\"\n        }\n      ],\n      \"state\": \"pending_review\",\n      \"amount_baisa\": 10000,\n      \"paid_baisa\": 0,\n      \"currency\": \"OMR\",\n      \"payment_status\": \"unpaid\",\n      \"created_at\": \"2026-12-20T08:00:00+00:00\",\n      \"updated_at\": \"2026-12-20T08:00:00+00:00\",\n      \"reviewed_at\": null,\n      \"reviewer_name\": null\n    }\n  ],\n  \"first_page_url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n  \"from\": 1,\n  \"last_page\": 1,\n  \"last_page_url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n  \"links\": [\n    {\n      \"url\": null,\n      \"label\": \"&laquo; Previous\",\n      \"active\": false\n    },\n    {\n      \"url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n      \"label\": \"1\",\n      \"active\": true\n    },\n    {\n      \"url\": null,\n      \"label\": \"Next &raquo;\",\n      \"active\": false\n    }\n  ],\n  \"next_page_url\": null,\n  \"path\": \"https://example.test/api/v1/integrations/admin/bookings\",\n  \"per_page\": 1,\n  \"prev_page_url\": null,\n  \"to\": 1,\n  \"total\": 1\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorized and paginated booking summary', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  for (const booking of body.data) {",
+                  "    pm.expect(booking).to.include.all.keys('reference', 'event_id', 'state', 'created_at', 'event_title', 'customer_id', 'customer_name', 'participants', 'amount_baisa', 'paid_baisa', 'currency', 'payment_status', 'updated_at', 'reviewed_at', 'reviewer_name');",
+                  "    pm.expect(Number.isSafeInteger(booking.amount_baisa)).to.eql(true);",
+                  "    pm.expect(Number.isSafeInteger(booking.paid_baisa)).to.eql(true);",
+                  "    pm.expect(['not_required', 'unpaid', 'partially_paid', 'paid', 'refunded']).to.include(booking.payment_status);",
+                  "    pm.expect(booking.participants).to.be.an('array');",
+                  "    for (const participant of booking.participants) pm.expect(participant).to.have.all.keys('name', 'age', 'grade');",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Approve booking",

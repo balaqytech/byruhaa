@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\PaymentRefundState;
 use App\Http\Controllers\Controller;
 use App\Modules\Events\Models\Booking;
+use App\Modules\Events\Models\BookingFamilyMember;
 use App\Modules\Events\Services\AdminIntegrationBookingReview;
+use App\Modules\Events\Services\BookingPaymentSummary;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\PaymentRefund;
 use App\Modules\Identity\Models\Customer;
@@ -15,6 +17,7 @@ use App\Modules\Store\Models\OrderRefundRequest;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -41,27 +44,56 @@ class AdminIntegrationController extends Controller
         return $this->review($request, $reference, $review, $reason);
     }
 
-    public function bookings(Request $request): JsonResponse
+    public function bookings(Request $request, BookingPaymentSummary $paymentSummary): JsonResponse
     {
         $this->staff($request, 'ViewAny:Booking');
         $data = $request->validate([
             ...$this->paginationRules(),
             ...$this->dateRules(),
+            'reference' => ['sometimes', 'string', 'max:120'],
             'event_id' => ['sometimes', 'integer', 'min:1'],
             'state' => ['sometimes', Rule::in(['pending_review', 'approved', 'rejected', 'cancelled'])],
         ]);
-        $query = Booking::query()->select(['id', 'event_id', 'reference', 'state', 'created_at'])
+        $query = Booking::query()->select([
+            'id', 'event_id', 'customer_id', 'reference', 'state', 'created_at', 'updated_at',
+            'reviewed_at', 'reviewed_by_user_id', 'total_baisa', 'currency',
+        ])->with([
+            'event:id,name', 'customer:id,name', 'reviewer:id,name',
+            'familyMembers:id,booking_id,family_member_id', 'familyMembers.familyMember:id,name,birth_date,grade',
+        ])
+            ->when(isset($data['reference']), fn ($query) => $query->where('reference', $data['reference']))
             ->when(isset($data['event_id']), fn ($query) => $query->where('event_id', $data['event_id']))
             ->when(isset($data['state']), fn ($query) => $query->where('state', $data['state']));
         $this->constrainDates($query, $data, 'created_at');
 
         $page = $query->orderByDesc('id')->paginate($request->integer('per_page', 20), page: $request->integer('page', 1));
-        $page->through(fn (Booking $booking): array => [
-            'reference' => $booking->reference,
-            'event_id' => $booking->event_id,
-            'state' => (string) $booking->state->getValue(),
-            'created_at' => $booking->created_at?->toIso8601String(),
-        ]);
+        $paymentSummary->load(new Collection($page->items()));
+        $page->through(function (Booking $booking) use ($paymentSummary): array {
+            $bookedOn = $booking->created_at?->copy()->setTimezone('Asia/Muscat')->startOfDay();
+
+            return [
+                'reference' => $booking->reference,
+                'event_id' => $booking->event_id,
+                'event_title' => $booking->event?->name,
+                'customer_id' => $booking->customer_id,
+                'customer_name' => $booking->customer?->name,
+                'participants' => $booking->familyMembers->map(function (BookingFamilyMember $participant) use ($bookedOn): array {
+                    $member = $participant->familyMember;
+
+                    return [
+                        'name' => $member?->name,
+                        'age' => $member === null || $bookedOn === null ? null : $member->ageAt($bookedOn->copy()->shiftTimezone($member->birth_date->timezone)),
+                        'grade' => $member?->grade,
+                    ];
+                })->values()->all(),
+                'state' => (string) $booking->state->getValue(),
+                ...$paymentSummary->forBooking($booking),
+                'created_at' => $booking->created_at?->toIso8601String(),
+                'updated_at' => $booking->updated_at?->toIso8601String(),
+                'reviewed_at' => $booking->reviewed_at?->toIso8601String(),
+                'reviewer_name' => $booking->reviewed_at === null ? null : $booking->reviewer?->name,
+            ];
+        });
 
         return response()->json($page);
     }
