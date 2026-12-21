@@ -17,11 +17,16 @@ class ImportMigrantsEventBookings extends Command
      */
     public function handle(ImportMigrantsEventBookingsAction $importMigrantsEventBookings): int
     {
-        $path = (string) $this->argument('path');
-        $temporaryPassword = (string) $this->option('temporary-password');
+        $path = $this->argument('path');
+        $temporaryPassword = $this->option('temporary-password');
+        if (! is_string($path) || ($temporaryPassword !== null && ! is_string($temporaryPassword))) {
+            $this->error('Provide a workbook path and a valid temporary password option.');
+
+            return self::FAILURE;
+        }
 
         try {
-            $result = $importMigrantsEventBookings->execute($path, $temporaryPassword);
+            $result = $importMigrantsEventBookings->execute($path, $temporaryPassword ?? '');
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 

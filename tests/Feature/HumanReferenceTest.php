@@ -11,6 +11,8 @@ use App\Modules\Identity\Models\MinorProfile;
 use App\Modules\Store\Models\Order;
 
 test('new business references are short numeric strings and unique across types', function (): void {
+    config(['byruhaa.wallets.enabled' => true]);
+
     $order = Order::factory()->create();
     $booking = Booking::factory()->create();
     $payment = Payment::factory()->create();

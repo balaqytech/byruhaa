@@ -33,7 +33,7 @@ class ValidateProductMedia
             if ($videoId !== null) {
                 $video = $files->get($videoId);
 
-                if (! $video || ! in_array($video->mime_type, ['video/mp4', 'video/webm'], true) || $video->size === null || $video->size > 50 * 1024 * 1024) {
+                if (! $video || ! in_array($video->mime_type, ['video/mp4', 'video/webm'], true) || $video->getRawOriginal('size') === null || $video->size > 50 * 1024 * 1024) {
                     $validator->errors()->add('video_id', __('admin.store.product_media.invalid_video'));
                 }
             }
@@ -41,7 +41,7 @@ class ValidateProductMedia
             foreach ($galleryIds as $index => $imageId) {
                 $image = $files->get($imageId);
 
-                if (! $image || ! str_starts_with((string) $image->mime_type, 'image/') || $image->size === null || $image->size > 10 * 1024 * 1024) {
+                if (! $image || ! str_starts_with((string) $image->mime_type, 'image/') || $image->getRawOriginal('size') === null || $image->size > 10 * 1024 * 1024) {
                     $validator->errors()->add('gallery_image_ids.'.$index, __('admin.store.product_media.invalid_image'));
                 }
             }

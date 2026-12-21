@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/** @property Carbon|null $paid_at */
 #[Fillable(['order_id', 'customer_id', 'requested_by_user_id', 'approved_by_user_id', 'paid_by_user_id', 'payment_refund_id', 'reference', 'operation_key', 'status', 'reason', 'amount_baisa', 'subtotal_baisa', 'vat_baisa', 'currency', 'payout_reference', 'evidence_path', 'review_note', 'admin_window_override', 'approved_at', 'paid_at'])]
 class OrderRefundRequest extends Model implements AuditableContract
 {

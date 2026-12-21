@@ -116,7 +116,8 @@ class Booking extends Model implements AuditableContract
 
             if ($booking->state instanceof Cancelled || $booking->state instanceof Rejected) {
                 app(CouponUsageService::class)->releaseForBooking($booking);
-                if ($booking->state instanceof Cancelled) {
+                // Keep existing integrations unchanged until admin review events are enabled.
+                if ($booking->state instanceof Cancelled || (config('byruhaa.admin_integration.review_enabled') || config('byruhaa.admin_integration.outbound_events_enabled'))) {
                     app(ByruhaaWebhookSender::class)->sendBookingCancelled($booking);
                 }
                 DB::afterCommit(function () use ($booking): void {

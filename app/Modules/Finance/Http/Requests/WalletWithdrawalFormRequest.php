@@ -2,6 +2,8 @@
 
 namespace App\Modules\Finance\Http\Requests;
 
+use App\Modules\Identity\Models\Customer;
+use App\Modules\Identity\Models\MinorProfile;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,8 +17,11 @@ class WalletWithdrawalFormRequest extends FormRequest
     {
         $minorProfile = $this->route('minorProfile');
 
-        return $minorProfile !== null
-            && (int) $minorProfile->familyMember()->value('customer_id') === (int) $this->user('customer')?->getAuthIdentifier();
+        $customer = $this->user('customer');
+
+        return $minorProfile instanceof MinorProfile
+            && $customer instanceof Customer
+            && (int) $minorProfile->familyMember()->value('customer_id') === $customer->id;
     }
 
     /**

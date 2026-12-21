@@ -54,7 +54,7 @@ class WalletWithdrawalInfolist
     /** @return array<int, array{event: string, actor: string, occurred_at: mixed, changes: array<int, string>}> */
     private static function history(WalletWithdrawalRequest $withdrawal): array
     {
-        return $withdrawal->audits()->with('user')->latest('id')->get()
+        return $withdrawal->audits()->latest('id')->get()->load('user')
             ->map(function (Audit $audit) use ($withdrawal): array {
                 $newValues = $audit->new_values ?? [];
                 $oldValues = $audit->old_values ?? [];

@@ -22,7 +22,7 @@ abstract class ShieldResource extends Resource
         }
 
         $ability = match (true) {
-            $action instanceof BackedEnum => $action->value,
+            $action instanceof BackedEnum => (string) $action->value,
             $action instanceof UnitEnum => $action->name,
             default => $action,
         };
