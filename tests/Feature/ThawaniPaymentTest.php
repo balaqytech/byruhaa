@@ -668,6 +668,7 @@ test('thawani cancel return cancels the payment attempt only', function () {
     expect($payment->refresh())
         ->state->toBe(PaymentState::Cancelled)
         ->provider_payment_status->toBe('cancelled')
+        ->and(data_get($payment->response_payload, 'checkout_cancellation.response.success'))->toBeTrue()
         ->and($installment->refresh())
         ->state->toBe(BookingInstallmentState::Pending);
 });
