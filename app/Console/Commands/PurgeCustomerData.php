@@ -2,12 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\PaymentProvider;
 use App\Enums\PaymentState;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\EventInterest;
+use App\Modules\Finance\Contracts\PaymentGateway;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\Wallet;
 use App\Modules\Finance\Models\WalletTopUp;
+use App\Modules\Finance\Services\Payments\PaymentGatewayManager;
 use App\Modules\Identity\Models\Customer;
 use App\Modules\Identity\Models\MinorProfile;
 use App\Modules\Store\Models\Order;
@@ -15,31 +18,33 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class PurgeCustomerData extends Command
 {
-    protected $signature = 'customers:purge {customer : Customer ID} {--dry-run : Preview the cleanup} {--apply : Apply the entire cleanup after reviewing the preview}';
+    protected $signature = 'customers:purge {customer : Customer ID} {--dry-run : Preview the cleanup} {--apply : Apply the entire cleanup after reviewing the preview} {--close-unpaid-checkouts : Verify and close unpaid Thawani sessions without deleting records}';
 
     protected $description = 'Purge an entire customer account only when no confirmed or unresolved financial activity exists';
 
-    public function handle(): int
+    public function handle(PaymentGatewayManager $gateways): int
     {
         $id = filter_var($this->argument('customer'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($id === false || ($this->option('dry-run') && $this->option('apply'))) {
-            $this->error('Provide a positive customer ID and use either --dry-run or --apply.');
+        if ($id === false || count(array_filter([$this->option('dry-run'), $this->option('apply'), $this->option('close-unpaid-checkouts')])) > 1) {
+            $this->error('Provide a positive customer ID and use only one of --dry-run, --apply or --close-unpaid-checkouts.');
 
             return self::INVALID;
         }
 
         $apply = (bool) $this->option('apply');
-        if ($apply && app()->isProduction() && ! app()->isDownForMaintenance()) {
-            $this->error('Put the application in maintenance mode and stop payment and webhook workers before applying a purge.');
+        $close = (bool) $this->option('close-unpaid-checkouts');
+        if (($apply || $close) && app()->isProduction() && ! app()->isDownForMaintenance()) {
+            $this->error('Put the application in maintenance mode and stop payment and webhook workers before closing checkouts or applying a purge.');
 
             return self::FAILURE;
         }
 
         $files = [];
-        $result = DB::transaction(function () use ($id, $apply, &$files): int {
+        $result = DB::transaction(function () use ($id, $apply, $close, $gateways, &$files): int {
             $files = [];
             $customer = Customer::query()->lockForUpdate()->find($id);
             if ($customer === null) {
@@ -67,6 +72,7 @@ class PurgeCustomerData extends Command
             })->lockForUpdate()->get();
 
             $blockers = [];
+            $checkouts = [];
             $topUpReferences = $topUps->pluck('reference');
             $orderReferences = $orders->pluck('reference');
             foreach ($payments as $payment) {
@@ -79,7 +85,11 @@ class PurgeCustomerData extends Command
                     $blockers[] = ['Payment', $payment->id, 'Payment shared with another booking'];
                 }
                 if ($reason = $this->paymentBlocker($payment)) {
-                    $blockers[] = ['Payment', $payment->id, $reason];
+                    if ($close && $this->canCloseCheckout($payment, $reason)) {
+                        $checkouts[] = $payment;
+                    } else {
+                        $blockers[] = ['Payment', $payment->id, $reason];
+                    }
                 }
             }
 
@@ -144,6 +154,10 @@ class PurgeCustomerData extends Command
                 $this->error('Purge blocked. No records changed.');
 
                 return self::FAILURE;
+            }
+
+            if ($close) {
+                return $this->closeUnpaidCheckouts($checkouts, $gateways);
             }
 
             $contracts = DB::table('event_contracts')->whereIn('booking_family_member_id', DB::table('booking_family_members')->whereIn('booking_id', $bookingIds)->select('id'))->lockForUpdate()->get();
@@ -216,7 +230,7 @@ class PurgeCustomerData extends Command
             $customer->delete();
 
             return self::SUCCESS;
-        }, 3);
+        }, $close ? 1 : 3);
 
         if ($apply && $result === self::SUCCESS) {
             if ($files !== [] && ! Storage::disk('local')->delete(array_unique($files))) {
@@ -240,7 +254,16 @@ class PurgeCustomerData extends Command
         }
 
         // A pending/failed local row is not evidence that a remote checkout cannot still be paid.
-        if (DB::table('thawani_webhook_events')->where('payment_id', $payment->id)->whereIn('status', ['received', 'failed', 'rejected'])->exists()) {
+        if ($payment->provider_session_id !== null && Payment::query()->where('provider', $payment->provider->value)
+            ->where('provider_session_id', $payment->provider_session_id)->whereKeyNot($payment->id)->exists()) {
+            return 'Checkout session shared with another payment';
+        }
+        if (DB::table('thawani_webhook_events')->where(function ($query) use ($payment) {
+            $query->where('payment_id', $payment->id)->orWhere('client_reference_id', $payment->reference);
+            if ($payment->provider_session_id !== null) {
+                $query->orWhere('provider_session_id', $payment->provider_session_id);
+            }
+        })->whereIn('status', ['received', 'failed', 'rejected', 'unmatched'])->exists()) {
             return 'Unresolved payment callback; reconcile first';
         }
         if ($payment->provider_payment_id !== null
@@ -248,13 +271,135 @@ class PurgeCustomerData extends Command
             return 'Unresolved payment attempt; reconcile or cancel first';
         }
         if ($payment->provider_session_id !== null || $payment->request_payload !== null || $payment->checkout_url !== null || $payment->provider_invoice !== null) {
-            $verifiedStatus = data_get($payment->response_payload, 'data.payment_status');
-            if ($payment->state === PaymentState::Pending || $payment->verified_at === null || ! in_array($verifiedStatus, ['cancelled', 'canceled', 'expired'], true)) {
+            if (! $this->hasClosedCheckoutEvidence($payment)) {
                 return 'External checkout not verified closed';
             }
         }
 
         return null;
+    }
+
+    private function hasClosedCheckoutEvidence(Payment $payment): bool
+    {
+        if (! in_array($payment->state, [PaymentState::Cancelled, PaymentState::Failed], true) || $payment->verified_at === null) {
+            return false;
+        }
+
+        $status = data_get($payment->response_payload, 'data.payment_status');
+        if (in_array($status, ['cancelled', 'canceled', 'expired'], true)) {
+            return true;
+        }
+
+        if ($payment->provider !== PaymentProvider::Thawani || $payment->provider_session_id === null
+            || $payment->state !== PaymentState::Cancelled || ! in_array($payment->provider_payment_status, ['cancelled', 'canceled'], true)) {
+            return false;
+        }
+
+        if (data_get($payment->response_payload, 'checkout_cancellation.session_id') === $payment->provider_session_id
+            && data_get($payment->response_payload, 'checkout_cancellation.response.success') === true) {
+            return true;
+        }
+
+        // Legacy cancel workflows verified unpaid and only marked a pending session
+        // cancelled after cancelSession succeeded, but discarded the cancellation receipt.
+        return $status === 'unpaid'
+            && data_get($payment->response_payload, 'success') === true
+            && data_get($payment->response_payload, 'data.session_id') === $payment->provider_session_id
+            && $this->matchesCheckout($payment, $payment->response_payload ?? []);
+    }
+
+    private function canCloseCheckout(Payment $payment, string $reason): bool
+    {
+        return in_array($reason, ['Unresolved payment attempt; reconcile or cancel first', 'External checkout not verified closed'], true)
+            && $payment->provider === PaymentProvider::Thawani
+            && $payment->provider_session_id !== null && $payment->provider_session_id !== ''
+            && $payment->provider_payment_id === null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $response
+     */
+    private function matchesCheckout(Payment $payment, array $response): bool
+    {
+        $reference = data_get($response, 'data.client_reference_id');
+        $amount = data_get($response, 'data.total_amount');
+
+        return data_get($response, 'data.session_id') === $payment->provider_session_id
+            && ($reference === null || (string) $reference === $payment->reference)
+            && ($amount === null || (is_numeric($amount) && (int) $amount === $payment->amount_baisa))
+            && data_get($response, 'data.payment_id') === null
+            && data_get($response, 'data.id') === null;
+    }
+
+    /**
+     * @param  list<Payment>  $payments
+     */
+    private function closeUnpaidCheckouts(array $payments, PaymentGatewayManager $gateways): int
+    {
+        if ($payments === []) {
+            $this->info('No unresolved checkout sessions. Run --dry-run before applying a purge.');
+
+            return self::SUCCESS;
+        }
+
+        $gateway = $gateways->driver(PaymentProvider::Thawani->value);
+        if (! $gateway instanceof PaymentGateway) {
+            $this->error('Thawani gateway is unavailable. No records changed.');
+
+            return self::FAILURE;
+        }
+
+        // Read every candidate before cancelling any. A paid, unknown or mismatched
+        // response must be reconciled in the ordinary payment workflow instead.
+        $verified = [];
+        foreach ($payments as $payment) {
+            try {
+                $response = $gateway->retrieveSession((string) $payment->provider_session_id);
+                $status = data_get($response, 'data.payment_status');
+                if (data_get($response, 'success') !== true || ! $this->matchesCheckout($payment, $response)
+                    || ! in_array($status, ['unpaid', 'cancelled', 'canceled', 'expired'], true)) {
+                    $this->error("Payment {$payment->id}: gateway did not confirm an unpaid or closed session; reconcile first. No records changed.");
+
+                    return self::FAILURE;
+                }
+                $verified[$payment->id] = $response;
+            } catch (Throwable) {
+                $this->error("Payment {$payment->id}: verification failed. No records changed.");
+
+                return self::FAILURE;
+            }
+        }
+
+        foreach ($payments as $payment) {
+            $response = $verified[$payment->id];
+            $status = data_get($response, 'data.payment_status');
+            $payment->response_payload = $response;
+            try {
+                if ($status === 'unpaid') {
+                    $receipt = $gateway->cancelSession((string) $payment->provider_session_id);
+                    if (data_get($receipt, 'success') !== true) {
+                        throw new \RuntimeException('Cancellation not confirmed.');
+                    }
+                    $response = $payment->checkoutCancellationPayload($receipt);
+                    $status = 'cancelled';
+                }
+            } catch (Throwable) {
+                // Earlier successful cancellations are retained; nothing is deleted.
+                $this->error("Payment {$payment->id}: cancellation not confirmed. No records deleted. Earlier sessions may have been closed; retry after reconciliation.");
+
+                return self::FAILURE;
+            }
+            $payment->forceFill([
+                'state' => PaymentState::Cancelled,
+                'provider_payment_status' => $status,
+                'response_payload' => $response,
+                'verified_at' => now(),
+            ])->save();
+            $this->info("Payment {$payment->id}: checkout verified closed.");
+        }
+        $this->info('Unpaid checkout sessions closed. No records deleted. Run --dry-run before applying a purge.');
+
+        return self::SUCCESS;
     }
 
     private function accountingLinked(Model $record, string $type): bool

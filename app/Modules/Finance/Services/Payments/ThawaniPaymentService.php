@@ -228,16 +228,18 @@ class ThawaniPaymentService implements PaymentService
         }
 
         $payment = Payment::query()->where('reference', $paymentReference)->firstOrFail();
+        $cancellation = null;
         if ($payment->provider_session_id) {
-            $this->gateway()->cancelSession($payment->provider_session_id);
+            $cancellation = $this->gateway()->cancelSession($payment->provider_session_id);
         }
 
-        $payment = DB::transaction(function () use ($paymentReference): Payment {
+        $payment = DB::transaction(function () use ($paymentReference, $cancellation): Payment {
             $payment = Payment::query()->where('reference', $paymentReference)->lockForUpdate()->firstOrFail();
             if ($payment->state === PaymentState::Pending) {
                 $payment->forceFill([
                     'state' => PaymentState::Cancelled,
                     'provider_payment_status' => 'cancelled',
+                    'response_payload' => $cancellation !== null ? $payment->checkoutCancellationPayload($cancellation) : $payment->response_payload,
                     'verified_at' => now(),
                 ])->save();
             }

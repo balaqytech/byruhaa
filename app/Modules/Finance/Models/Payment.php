@@ -121,6 +121,22 @@ class Payment extends Model
         return $this->hasMany(PaymentRefund::class);
     }
 
+    /**
+     * Preserve the last verification response and the successful gateway cancellation receipt.
+     *
+     * @param  array<string, mixed>  $response
+     * @return array<string, mixed>
+     */
+    public function checkoutCancellationPayload(array $response): array
+    {
+        return array_replace($this->response_payload ?? [], [
+            'checkout_cancellation' => [
+                'session_id' => $this->provider_session_id,
+                'response' => $response,
+            ],
+        ]);
+    }
+
     public function refundableAmountBaisa(): int
     {
         if (! in_array($this->state, [PaymentState::Paid, PaymentState::PartiallyRefunded], true)) {
