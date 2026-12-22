@@ -13,7 +13,9 @@ use App\Modules\Identity\Models\Customer;
 use App\Modules\Identity\Models\FamilyMember;
 use App\Modules\Identity\Models\MinorProfile;
 use App\Modules\Store\Models\Order;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 it('previews by default and purges an eligible customer only with apply', function (): void {
@@ -163,3 +165,113 @@ it('permits a verified expired checkout but refuses a locally cancelled checkout
         expect($customer->fresh())->not->toBeNull()->and($payment->fresh())->not->toBeNull();
     }
 })->with([true, false]);
+
+it('permits a legacy verified Thawani cancellation but not a local cancellation without matching evidence', function (bool $matching): void {
+    $customer = Customer::factory()->create();
+    $order = Order::factory()->create(['customer_id' => $customer->id, 'status' => 'expired']);
+    $payment = Payment::factory()->create([
+        'booking_installment_id' => null, 'subject_type' => 'store_order', 'subject_reference' => $order->reference,
+        'state' => PaymentState::Cancelled, 'provider_session_id' => 'checkout_legacy',
+        'provider_payment_status' => 'cancelled', 'verified_at' => now(),
+        'response_payload' => ['success' => true, 'data' => ['session_id' => $matching ? 'checkout_legacy' : 'different_session', 'payment_status' => 'unpaid']],
+    ]);
+    $command = $this->artisan('customers:purge', ['customer' => $customer->id, '--apply' => true]);
+    if ($matching) {
+        $command->assertSuccessful()->run();
+        expect($customer->fresh())->toBeNull()->and($payment->fresh())->toBeNull();
+    } else {
+        $command->assertFailed()->run();
+        expect($customer->fresh())->not->toBeNull()->and($payment->fresh())->not->toBeNull();
+    }
+})->with([true, false]);
+
+function purgeCheckoutFixture(string $session = 'checkout_unpaid'): array
+{
+    config([
+        'thawani.mode' => 'test', 'thawani.test.secret_key' => 'synthetic-only',
+        'thawani.test.base_url' => 'https://uatcheckout.thawani.om/api/v1',
+    ]);
+    $customer = Customer::factory()->create();
+    $order = Order::factory()->create(['customer_id' => $customer->id]);
+    $payment = Payment::factory()->create([
+        'booking_installment_id' => null, 'subject_type' => 'store_order', 'subject_reference' => $order->reference,
+        'state' => PaymentState::Pending, 'provider_session_id' => $session, 'provider_payment_status' => 'unpaid',
+    ]);
+
+    return [$customer, $order, $payment];
+}
+
+it('closes an unpaid session only with the explicit preparation option then allows the purge', function (): void {
+    [$customer, $order, $payment] = purgeCheckoutFixture();
+    $legacy = Payment::factory()->create([
+        'booking_installment_id' => null, 'subject_type' => 'store_order', 'subject_reference' => $order->reference,
+        'state' => PaymentState::Cancelled, 'provider_session_id' => 'checkout_already_cancelled',
+        'provider_payment_status' => 'cancelled', 'verified_at' => now(),
+        'response_payload' => ['success' => true, 'data' => ['session_id' => 'checkout_already_cancelled', 'payment_status' => 'unpaid']],
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://uatcheckout.thawani.om/api/v1/checkout/session/checkout_unpaid' => Http::response(['success' => true, 'data' => ['session_id' => 'checkout_unpaid', 'payment_status' => 'unpaid', 'client_reference_id' => $payment->reference, 'total_amount' => $payment->amount_baisa]]),
+        'https://uatcheckout.thawani.om/api/v1/checkout/checkout_unpaid/cancel' => Http::response(['success' => true]),
+    ]);
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--dry-run' => true])->assertFailed();
+    Http::assertNothingSent();
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--close-unpaid-checkouts' => true])->assertSuccessful();
+    expect($customer->fresh())->not->toBeNull()
+        ->and($order->fresh())->not->toBeNull()
+        ->and($payment->fresh()->state)->toBe(PaymentState::Cancelled)
+        ->and(data_get($payment->fresh()->response_payload, 'checkout_cancellation.response.success'))->toBeTrue();
+    Http::assertSentCount(2);
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--dry-run' => true])->assertSuccessful();
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--apply' => true])->assertSuccessful();
+    expect($customer->fresh())->toBeNull()->and($payment->fresh())->toBeNull()->and($order->fresh())->toBeNull()->and($legacy->fresh())->toBeNull();
+    Http::assertSentCount(2);
+});
+
+it('never cancels or deletes a session with paid or mismatched gateway verification', function (string $status, string $session): void {
+    [$customer, $order, $payment] = purgeCheckoutFixture();
+    Http::preventStrayRequests();
+    Http::fake(['https://uatcheckout.thawani.om/api/v1/checkout/session/checkout_unpaid' => Http::response(['success' => true, 'data' => ['session_id' => $session, 'payment_status' => $status]])]);
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--close-unpaid-checkouts' => true])->assertFailed();
+    expect($customer->fresh())->not->toBeNull()->and($payment->fresh()->state)->toBe(PaymentState::Pending);
+    Http::assertSentCount(1);
+})->with([['paid', 'checkout_unpaid'], ['unpaid', 'different_session'], ['unknown', 'checkout_unpaid']]);
+
+it('does not close a session if cancellation is rejected by Thawani', function (): void {
+    [$customer, $order, $payment] = purgeCheckoutFixture();
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://uatcheckout.thawani.om/api/v1/checkout/session/checkout_unpaid' => Http::response(['success' => true, 'data' => ['session_id' => 'checkout_unpaid', 'payment_status' => 'unpaid']]),
+        'https://uatcheckout.thawani.om/api/v1/checkout/checkout_unpaid/cancel' => Http::response(['success' => false], 409),
+    ]);
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--close-unpaid-checkouts' => true])->assertFailed();
+    expect($customer->fresh())->not->toBeNull()->and($payment->fresh()->state)->toBe(PaymentState::Pending);
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--apply' => true])->assertFailed();
+    Http::assertSentCount(2);
+});
+
+it('does not contact Thawani when another payment already has confirmed history', function (): void {
+    [$customer, $order, $payment] = purgeCheckoutFixture();
+    Payment::factory()->create(['booking_installment_id' => null, 'subject_type' => 'store_order', 'subject_reference' => $order->reference, 'state' => PaymentState::Paid]);
+    Http::preventStrayRequests();
+    Http::fake();
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--close-unpaid-checkouts' => true])->assertFailed();
+    Http::assertNothingSent();
+    expect($payment->fresh()->state)->toBe(PaymentState::Pending);
+});
+
+it('preflights all sessions before cancelling any when a second checkout was paid remotely', function (): void {
+    [$customer, $order, $payment] = purgeCheckoutFixture();
+    $other = Payment::factory()->create([
+        'booking_installment_id' => null, 'subject_type' => 'store_order', 'subject_reference' => $order->reference,
+        'state' => PaymentState::Pending, 'provider_session_id' => 'checkout_paid_late', 'provider_payment_status' => 'unpaid',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://uatcheckout.thawani.om/api/v1/checkout/session/checkout_unpaid' => Http::response(['success' => true, 'data' => ['session_id' => 'checkout_unpaid', 'payment_status' => 'unpaid']]),
+        'https://uatcheckout.thawani.om/api/v1/checkout/session/checkout_paid_late' => Http::response(['success' => true, 'data' => ['session_id' => 'checkout_paid_late', 'payment_status' => 'paid']]),
+    ]);
+    $this->artisan('customers:purge', ['customer' => $customer->id, '--close-unpaid-checkouts' => true])->assertFailed();
+    expect($payment->fresh()->state)->toBe(PaymentState::Pending)->and($other->fresh()->state)->toBe(PaymentState::Pending);
+    Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
+});

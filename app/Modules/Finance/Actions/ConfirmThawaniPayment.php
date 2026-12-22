@@ -152,6 +152,7 @@ class ConfirmThawaniPayment
             return $payment->refresh();
         }
 
+        $cancellation = null;
         if ($payment->provider_session_id) {
             $payment = $this->confirm($payment);
 
@@ -160,13 +161,13 @@ class ConfirmThawaniPayment
             }
 
             if ($payment->state === PaymentState::Pending) {
-                $this->gateway($payment)->cancelSession($payment->provider_session_id);
+                $cancellation = $this->gateway($payment)->cancelSession($payment->provider_session_id);
             }
         }
 
         [$bookingId, $eventId] = $this->bookingAndEventIds($payment);
 
-        $payment = DB::transaction(function () use ($payment, $bookingId, $eventId): Payment {
+        $payment = DB::transaction(function () use ($payment, $bookingId, $eventId, $cancellation): Payment {
             Event::query()->whereKey($eventId)->lockForUpdate()->firstOrFail();
             Booking::query()->whereKey($bookingId)->lockForUpdate()->firstOrFail();
             $payment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -175,6 +176,7 @@ class ConfirmThawaniPayment
                 $payment->forceFill([
                     'state' => PaymentState::Cancelled,
                     'provider_payment_status' => 'cancelled',
+                    'response_payload' => $cancellation !== null ? $payment->checkoutCancellationPayload($cancellation) : $payment->response_payload,
                     'verified_at' => now(),
                 ])->save();
             }
