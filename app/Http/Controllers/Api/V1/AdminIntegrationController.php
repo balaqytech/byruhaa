@@ -6,6 +6,7 @@ use App\Enums\PaymentRefundState;
 use App\Http\Controllers\Controller;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingFamilyMember;
+use App\Modules\Events\Services\AdminIntegrationBookingCancellation;
 use App\Modules\Events\Services\AdminIntegrationBookingReview;
 use App\Modules\Events\Services\BookingPaymentSummary;
 use App\Modules\Finance\Models\Payment;
@@ -46,6 +47,34 @@ class AdminIntegrationController extends Controller
         return $this->review($request, $reference, $review, $reason);
     }
 
+    public function cancel(Request $request, string $reference, AdminIntegrationBookingCancellation $cancellation): JsonResponse
+    {
+        abort_unless(config('byruhaa.admin_integration.cancel_enabled'), 403, 'Booking cancellation via the integration is disabled.');
+        $staff = $this->staff($request, 'Cancel:Booking');
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $reason = trim($data['reason']);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'A cancellation reason is required.']);
+        }
+
+        $outcome = 'error';
+        try {
+            $result = $cancellation->cancel($staff, $reference, $reason);
+            $outcome = $result['status'];
+
+            return response()->json(['data' => $result]);
+        } catch (HttpExceptionInterface $exception) {
+            $outcome = (string) $exception->getStatusCode();
+            throw $exception;
+        } finally {
+            Log::info('admin_integration.booking_cancellation', [
+                'staff_id' => $staff->id,
+                'reference' => $reference,
+                'outcome' => $outcome,
+            ]);
+        }
+    }
+
     public function bookings(Request $request, BookingPaymentSummary $paymentSummary): JsonResponse
     {
         $this->staff($request, 'ViewAny:Booking');
@@ -58,7 +87,7 @@ class AdminIntegrationController extends Controller
         ]);
         $query = Booking::query()->select([
             'id', 'event_id', 'customer_id', 'reference', 'state', 'created_at', 'updated_at',
-            'reviewed_at', 'reviewed_by_user_id', 'total_baisa', 'currency',
+            'reviewed_at', 'reviewed_by_user_id', 'total_baisa', 'currency', 'refund_review_required',
         ])->with([
             'event:id,name', 'customer:id,name', 'reviewer:id,name',
             'familyMembers:id,booking_id,family_member_id', 'familyMembers.familyMember:id,name,birth_date,grade',
@@ -90,6 +119,7 @@ class AdminIntegrationController extends Controller
                 })->values()->all(),
                 'state' => (string) $booking->state->getValue(),
                 ...$paymentSummary->forBooking($booking),
+                'refund_review_required' => $booking->refund_review_required,
                 'created_at' => $booking->created_at?->toIso8601String(),
                 'updated_at' => $booking->updated_at?->toIso8601String(),
                 'reviewed_at' => $booking->reviewed_at?->toIso8601String(),

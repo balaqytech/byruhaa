@@ -8,6 +8,7 @@ use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingSeatAllocation;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventInterest;
+use App\Modules\Events\States\Booking\Cancelled;
 use App\Modules\Finance\Models\Payment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,9 @@ class ReserveBookingSeats
         return DB::transaction(function () use ($payment, $bookingId, $eventId): ?BookingSeatAllocation {
             $event = Event::query()->whereKey($eventId)->lockForUpdate()->firstOrFail();
             $booking = Booking::query()->whereKey($bookingId)->with('seatAllocation')->lockForUpdate()->firstOrFail();
+            if ($booking->state instanceof Cancelled && $booking->admin_cancelled_at !== null) {
+                return $booking->seatAllocation;
+            }
             $requestedSeats = $booking->familyMembers()->count();
 
             if ($requestedSeats < 1) {

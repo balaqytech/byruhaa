@@ -45,6 +45,7 @@ test('the API route contract separates public, customer UChat, and private admin
         'bookings.index' => ['GET', 'bookings'],
         'bookings.approve' => ['POST', 'bookings/{reference}/approve'],
         'bookings.reject' => ['POST', 'bookings/{reference}/reject'],
+        'bookings.cancel' => ['POST', 'bookings/{reference}/cancel'],
         'payments.index' => ['GET', 'payments'],
         'refunds.index' => ['GET', 'refunds'],
         'store.orders.index' => ['GET', 'store/orders'],

@@ -101,6 +101,7 @@ class EventWebhookPayload
                     'status' => $booking->state->getValue(),
                     ...$summary,
                     ...($eventName === 'booking.cancelled' ? ['reason' => $booking->cancellation_reason, 'cancellation_id' => $booking->event?->cancellation?->id] : []),
+                    ...($eventName === 'booking.cancelled' && $booking->admin_cancelled_at !== null ? ['refund_review_required' => $booking->refund_review_required] : []),
                     'customer_panel_url' => route('customer.bookings.show', $booking),
                 ],
                 'event' => [

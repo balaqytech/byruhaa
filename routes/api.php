@@ -35,6 +35,7 @@ Route::prefix('v1')
                 Route::get('bookings', [AdminIntegrationController::class, 'bookings'])->name('bookings.index');
                 Route::post('bookings/{reference}/approve', [AdminIntegrationController::class, 'approve'])->name('bookings.approve');
                 Route::post('bookings/{reference}/reject', [AdminIntegrationController::class, 'reject'])->name('bookings.reject');
+                Route::post('bookings/{reference}/cancel', [AdminIntegrationController::class, 'cancel'])->name('bookings.cancel');
                 Route::get('payments', [AdminIntegrationController::class, 'payments'])->name('payments.index');
                 Route::get('refunds', [AdminIntegrationController::class, 'refunds'])->name('refunds.index');
                 Route::get('store/orders', [AdminIntegrationController::class, 'orders'])->name('store.orders.index');
