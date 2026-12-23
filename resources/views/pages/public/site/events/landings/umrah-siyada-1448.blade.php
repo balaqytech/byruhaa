@@ -95,6 +95,12 @@
                 @endif
                 <div class="rounded-2xl bg-white p-5"><h3>السعر الأساسي</h3><strong class="mt-2 block text-3xl">{{ $omr($event->price_baisa) }} ر.ع</strong></div>
             </div>
+            <aside class="mt-6 rounded-2xl bg-white p-5 ring-1 ring-[#123329]/10" aria-labelledby="umrah-health-requirements">
+                <h3 id="umrah-health-requirements" class="font-heading text-xl font-bold">الاشتراطات الصحية والتطعيمات الإلزامية</h3>
+                <p class="mt-2 leading-7">يلتزم المعتمرون بالاشتراطات الصحية للسلطات السعودية. ويشترط في هذه الرحلة تلقي لقاح الحمى الشوكية النيسرية للبالغين والأطفال من عمر سنة فأكبر قبل السفر بعشرة أيام على الأقل.</p>
+                <p class="mt-2 leading-7">تبلغ مدة صلاحية اللقاح المقترن خمس سنوات، واللقاح متعدد السكريات ثلاث سنوات.</p>
+                <p class="mt-2 text-sm leading-6"><a href="https://www.moh.gov.sa/HealthAwareness/Pilgrims-Health/Documents/Health-Regulations-Umrah.pdf" target="_blank" rel="noopener noreferrer" class="font-bold underline decoration-[#b8893a] underline-offset-4">الاشتراطات الصحية للعمرة من وزارة الصحة السعودية</a></p>
+            </aside>
             @if ($remainingSeats > 0)
                 <a href="{{ $booking }}" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex min-h-12 items-center rounded-full bg-[#123329] px-6 font-bold text-white">احجز مقعد ابنك عبر سلمة</a>
             @else
