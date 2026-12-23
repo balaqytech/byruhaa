@@ -299,6 +299,7 @@ return [
 
     'custom_permissions' => [
         'Approve:Booking' => 'Approve bookings through MCP',
+        'Cancel:Booking' => 'Cancel approved bookings through Admin API',
         'View:LogViewer' => 'View Log Viewer',
         'Sell:Pos' => 'Sell at cashier',
         'RefundCash:Pos' => 'Refund cash POS orders',

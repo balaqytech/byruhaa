@@ -112,6 +112,13 @@ class ConfirmThawaniPayment
 
                 $this->postPaymentLedgerTransaction->execute($payment);
                 $requiresRefund = $event->status === EventStatus::Cancelled || $booking->state instanceof Cancelled;
+                if ($booking->state instanceof Cancelled && $booking->admin_cancelled_at !== null && $payment->amount_baisa > 0) {
+                    $booking->forceFill([
+                        'refund_review_required' => true,
+                        'refund_reviewed_at' => null,
+                        'refund_reviewed_by_user_id' => null,
+                    ])->save();
+                }
 
                 if (! $requiresRefund) {
                     $this->postAffiliateCommissionForPayment->execute($payment);
@@ -240,6 +247,12 @@ class ConfirmThawaniPayment
 
     private function refundLatePayment(Payment $payment): void
     {
+        // Individual administrative cancellations are referred to Finance; no automatic payout.
+        [$bookingId] = $this->bookingAndEventIds($payment);
+        if (Booking::query()->whereKey($bookingId)->whereNotNull('admin_cancelled_at')->exists()) {
+            return;
+        }
+
         $payment->load('refunds');
         $amountBaisa = $payment->refundableAmountBaisa();
 

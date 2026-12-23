@@ -84,6 +84,16 @@ class BookingResource extends ShieldResource
                                             ->label(__('admin.fields.reviewed_at'))
                                             ->dateTime()
                                             ->placeholder('-'),
+                                        TextEntry::make('cancellation_reason')
+                                            ->label(__('admin.fields.reason'))
+                                            ->placeholder('-'),
+                                        TextEntry::make('refund_review_required')
+                                            ->label(__('admin.fields.refund_review_required'))
+                                            ->formatStateUsing(fn (bool $state): string => $state ? __('admin.statuses.pending') : '-')
+                                            ->badge(),
+                                        TextEntry::make('refund_reviewed_at')
+                                            ->label(__('admin.fields.refund_reviewed_at'))
+                                            ->dateTime()->placeholder('-'),
                                         TextEntry::make('review_notes')
                                             ->label(__('admin.fields.review_notes'))
                                             ->columnSpanFull()

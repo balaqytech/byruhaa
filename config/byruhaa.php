@@ -42,6 +42,7 @@ return [
         'outbound_events_enabled' => filter_var(env('BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'enabled' => filter_var(env('BYRUHAA_ADMIN_INTEGRATION_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'review_enabled' => filter_var(env('BYRUHAA_ADMIN_BOOKING_REVIEW_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'cancel_enabled' => filter_var(env('BYRUHAA_ADMIN_BOOKING_CANCEL_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'token' => env('BYRUHAA_ADMIN_INTEGRATION_TOKEN'),
         'staff_user_id' => (int) env('BYRUHAA_ADMIN_INTEGRATION_STAFF_USER_ID', 0),
     ],

@@ -118,6 +118,7 @@ return [
     ],
 
     'actions' => [
+        'complete_refund_review' => 'إكمال مراجعة الاسترداد',
         'mark_paid' => 'تحديد كمدفوع',
         'reactivate' => 'إعادة التفعيل',
         'suspend' => 'إيقاف',
@@ -279,6 +280,9 @@ return [
     ],
 
     'fields' => [
+        'refund_review_required' => 'استرداد يحتاج مراجعة المالية',
+        'refund_reviewed_at' => 'تاريخ إكمال المراجعة المالية',
+        'refund_review_completion_help' => 'أكمل المراجعة بعد تحديد المبلغ المستحق ومعالجة الاسترداد إن لزم. لا يؤدي هذا الإجراء إلى رد أي مبلغ مالي.',
         'affiliate' => 'المسوق',
         'allergens' => 'مسبّبات الحساسية',
         'author_name' => 'اسم المؤلف',

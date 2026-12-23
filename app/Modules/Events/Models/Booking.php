@@ -41,6 +41,11 @@ use Spatie\ModelStates\HasStates;
  * @property Carbon|null $reviewed_at
  * @property string|null $review_notes
  * @property string|null $cancellation_reason
+ * @property Carbon|null $admin_cancelled_at
+ * @property int|null $admin_cancelled_by_user_id
+ * @property bool $refund_review_required
+ * @property Carbon|null $refund_reviewed_at
+ * @property int|null $refund_reviewed_by_user_id
  * @property int $unit_price_baisa
  * @property string $currency
  * @property int $family_member_count
@@ -74,6 +79,11 @@ class Booking extends Model implements AuditableContract
         'reviewed_at',
         'review_notes',
         'cancellation_reason',
+        'admin_cancelled_at',
+        'admin_cancelled_by_user_id',
+        'refund_review_required',
+        'refund_reviewed_at',
+        'refund_reviewed_by_user_id',
         'unit_price_baisa',
         'currency',
         'family_member_count',
@@ -101,6 +111,7 @@ class Booking extends Model implements AuditableContract
         'subtotal_baisa' => 0,
         'discount_amount_baisa' => 0,
         'total_baisa' => 0,
+        'refund_review_required' => false,
     ];
 
     protected static function booted(): void
@@ -242,6 +253,9 @@ class Booking extends Model implements AuditableContract
         return [
             'state' => BookingState::class,
             'reviewed_at' => 'datetime',
+            'admin_cancelled_at' => 'datetime',
+            'refund_review_required' => 'boolean',
+            'refund_reviewed_at' => 'datetime',
             'unit_price' => MoneyBaisaCast::of('unit_price_baisa'),
             'unit_price_baisa' => 'integer',
             'family_member_count' => 'integer',

@@ -118,6 +118,7 @@ return [
     ],
 
     'actions' => [
+        'complete_refund_review' => 'Complete refund review',
         'approve' => 'Approve',
         'cancel' => 'Cancel',
         'mark_paid' => 'Mark paid',
@@ -279,6 +280,9 @@ return [
     ],
 
     'fields' => [
+        'refund_review_required' => 'Finance refund review required',
+        'refund_reviewed_at' => 'Finance review completed at',
+        'refund_review_completion_help' => 'Mark this referral reviewed only after Finance has determined the refund entitlement and handled any required payout. This action does not refund any money.',
         'amount' => 'Amount',
         'allergens' => 'Allergens',
         'author_name' => 'Author name',

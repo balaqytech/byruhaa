@@ -120,6 +120,14 @@
         }
     },
     "config": {
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": {
+                    "apply": "audit",
+                    "reason": "Owner-approved temporary exception (2026-12-23): Filament 5.12.7 requires OpenSpout 4.x; fixed OpenSpout 5.x is incompatible. Do not import untrusted XLSX/ODS files. Remove when compatible security fix is available."
+                }
+            }
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
