@@ -2,6 +2,9 @@
 
 namespace App\Modules\Events\Models;
 
+use App\Modules\Events\States\Booking\Cancelled;
+use App\Modules\Events\States\Booking\Rejected;
+use App\Modules\Events\States\Contract\AwaitingSignature;
 use App\Modules\Events\States\Contract\ContractState;
 use App\Modules\Events\States\Contract\Signed;
 use App\Services\Webhooks\ByruhaaWebhookSender;
@@ -11,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Spatie\ModelStates\HasStates;
@@ -63,27 +67,32 @@ class EventContract extends Model
             ]);
         }
 
-        $path = "contracts/signatures/{$this->id}.png";
+        $member = $this->bookingFamilyMember()->with('booking')->firstOrFail();
+        DB::transaction(function () use ($member, $signature, $signedName, $ipAddress): void {
+            Event::query()->whereKey($member->booking->event_id)->lockForUpdate()->firstOrFail();
+            $booking = Booking::query()->whereKey($member->booking_id)->lockForUpdate()->firstOrFail();
+            $contract = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            abort_unless($contract->state instanceof AwaitingSignature
+                && $contract->superseded_at === null
+                && ! $booking->state instanceof Cancelled
+                && ! $booking->state instanceof Rejected, 403, 'This contract can no longer be signed.');
 
-        Storage::disk('local')->put($path, $signature);
+            $path = "contracts/signatures/{$contract->id}.png";
+            Storage::disk('local')->put($path, $signature);
 
-        $this->forceFill([
-            'signature_path' => $path,
-            'signed_name' => $signedName,
-            'signed_ip' => $ipAddress,
-            'signed_at' => now(),
-        ])->save();
+            $contract->forceFill([
+                'signature_path' => $path,
+                'signed_name' => $signedName,
+                'signed_ip' => $ipAddress,
+                'signed_at' => now(),
+            ])->save();
+            $contract->state->transitionTo(Signed::class);
 
-        $this->state->transitionTo(Signed::class);
-
-        $booking = $this->bookingFamilyMember()
-            ->with('booking.familyMembers.contract')
-            ->first()
-            ?->booking;
-
-        if ($booking?->hasSignedContracts()) {
-            app(ByruhaaWebhookSender::class)->sendBookingContractsSigned($booking);
-        }
+            if ($booking->hasSignedContracts()) {
+                app(ByruhaaWebhookSender::class)->sendBookingContractsSigned($booking);
+            }
+        });
+        $this->refresh();
     }
 
     /**

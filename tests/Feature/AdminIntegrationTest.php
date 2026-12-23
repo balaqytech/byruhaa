@@ -1,16 +1,26 @@
 <?php
 
+use App\Enums\BookingInstallmentState;
 use App\Enums\EventStatus;
 use App\Enums\PaymentRefundState;
 use App\Enums\PaymentState;
+use App\Enums\SeatAllocationState;
+use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Models\WebhookDelivery;
+use App\Modules\Events\Actions\ReserveBookingSeats;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingFamilyMember;
 use App\Modules\Events\Models\BookingInstallment;
 use App\Modules\Events\Models\BookingPaymentSchedule;
+use App\Modules\Events\Models\BookingSeatAllocation;
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\EventContract;
+use App\Modules\Events\States\Booking\Approved;
+use App\Modules\Events\States\Booking\Cancelled;
 use App\Modules\Events\States\Booking\PendingReview;
 use App\Modules\Events\States\Booking\Rejected;
+use App\Modules\Events\States\Contract\Voided;
+use App\Modules\Finance\Actions\ConfirmThawaniPayment;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\PaymentRefund;
 use App\Modules\Identity\Models\Customer;
@@ -19,9 +29,13 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Store\Models\Order;
 use App\Services\Webhooks\ByruhaaWebhookSender;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 const ADMIN_TEST_TOKEN = 'synthetic-admin-token-test-only-000000000';
 const ADMIN_TEST_PATH = '/api/v1/integrations/admin';
@@ -314,4 +328,193 @@ test('customer detail is separately authorized and returns only owned, paginated
 
     $this->getJson($url.'?bookings_page=0')->assertUnprocessable();
     $this->getJson(ADMIN_TEST_PATH.'/customers/999999999')->assertNotFound();
+});
+
+test('approved booking cancellation retains signed evidence and refers only collected funds to Finance', function (int $paidBaisa) {
+    $staff = adminIntegrationEmployee('Cancel:Booking', 'ViewAny:Booking');
+    config([
+        'byruhaa.admin_integration.cancel_enabled' => true,
+        'byruhaa.admin_integration.outbound_events_enabled' => true,
+    ]);
+    Http::fake([]);
+    Storage::fake('local');
+    $booking = Booking::factory()->create(['state' => Approved::$name, 'total_baisa' => 10000]);
+    $participant = BookingFamilyMember::factory()->for($booking)->create();
+    $previous = EventContract::factory()->for($participant, 'bookingFamilyMember')->create(['state' => Voided::$name, 'superseded_at' => now()->subDay()]);
+    $contract = EventContract::factory()->for($participant, 'bookingFamilyMember')->create();
+    $contract->sign('data:image/png;base64,'.base64_encode('original signature'), 'Original signer');
+    $signedAt = $contract->signed_at;
+    $signaturePath = $contract->signature_path;
+    $html = $contract->contract_html;
+    $secondParticipant = BookingFamilyMember::factory()->for($booking)->create();
+    $unsigned = EventContract::factory()->for($secondParticipant, 'bookingFamilyMember')->create();
+    $schedule = BookingPaymentSchedule::factory()->for($booking)->create(['total_baisa' => 10000]);
+    $installment = BookingInstallment::factory()->for($schedule, 'paymentSchedule')->create([
+        'sequence' => 1,
+        'state' => $paidBaisa > 0 ? BookingInstallmentState::Paid : BookingInstallmentState::Pending,
+        'amount_baisa' => $paidBaisa > 0 ? $paidBaisa : 10000,
+    ]);
+    $payment = $paidBaisa > 0 ? Payment::factory()->for($installment, 'bookingInstallment')->create([
+        'state' => PaymentState::Paid, 'amount_baisa' => $paidBaisa, 'paid_at' => now(),
+    ]) : null;
+    $future = $paidBaisa < 10000 && $paidBaisa > 0
+        ? BookingInstallment::factory()->for($schedule, 'paymentSchedule')->create(['sequence' => 2, 'amount_baisa' => 10000 - $paidBaisa])
+        : null;
+    $seat = BookingSeatAllocation::factory()->for($booking)->create(['state' => $paidBaisa > 0 ? SeatAllocationState::Reserved : SeatAllocationState::Held, 'seat_count' => 2]);
+    $url = ADMIN_TEST_PATH.'/bookings/'.$booking->reference.'/cancel';
+    $body = ['reason' => 'Guardian requested withdrawal'];
+    $this->withToken(ADMIN_TEST_TOKEN)->postJson($url, $body)
+        ->assertOk()->assertJsonPath('data.status', 'cancelled')
+        ->assertJsonPath('data.reference', $booking->reference)
+        ->assertJsonPath('data.refund_review_required', $paidBaisa > 0)
+        ->assertJsonPath('data.paid_baisa', $paidBaisa);
+    $this->postJson($url, $body)->assertOk();
+    $this->postJson($url, ['reason' => 'Different'])->assertConflict();
+    expect($booking->refresh()->state)->toBeInstanceOf(Cancelled::class)
+        ->and($booking->admin_cancelled_by_user_id)->toBe($staff->id)
+        ->and($booking->admin_cancelled_at)->not->toBeNull()
+        ->and($booking->cancellation_reason)->toBe($body['reason'])
+        ->and($booking->refund_review_required)->toBe($paidBaisa > 0)
+        ->and($seat->refresh()->state)->toBe(SeatAllocationState::Released)
+        ->and($contract->refresh()->state)->toBeInstanceOf(Voided::class)
+        ->and($contract->contract_html)->toBe($html)
+        ->and($contract->signed_name)->toBe('Original signer')
+        ->and($contract->signed_at?->toIso8601String())->toBe($signedAt?->toIso8601String())
+        ->and($contract->signature_path)->toBe($signaturePath)
+        ->and($unsigned->refresh()->state)->toBeInstanceOf(Voided::class)
+        ->and($previous->refresh()->superseded_at)->not->toBeNull()
+        ->and($installment->refresh()->state)->toBe($paidBaisa > 0 ? BookingInstallmentState::Paid : BookingInstallmentState::Voided);
+    expect(Storage::disk('local')->get($signaturePath))->toBe('original signature');
+    if ($future !== null) {
+        expect($future->refresh()->state)->toBe(BookingInstallmentState::Voided);
+    }
+    if ($payment !== null) {
+        expect($payment->refresh()->state)->toBe(PaymentState::Paid);
+        app(ConfirmThawaniPayment::class)->confirm($payment);
+        app(ReserveBookingSeats::class)->execute($payment);
+        expect($payment->refresh()->state)->toBe(PaymentState::Paid)
+            ->and($seat->refresh()->state)->toBe(SeatAllocationState::Released);
+    }
+    expect(PaymentRefund::query()->count())->toBe(0);
+    $delivery = $booking->webhookDeliveries()->where('event', 'booking.cancelled')->sole();
+    expect(data_get($delivery->payload, 'data.booking.status'))->toBe('cancelled')
+        ->and(data_get($delivery->payload, 'data.booking.reason'))->toBe($body['reason'])
+        ->and(data_get($delivery->payload, 'data.booking.refund_review_required'))->toBe($paidBaisa > 0)
+        ->and(data_get($delivery->payload, 'data.participants.0.contract_status'))->toBe('voided')
+        ->and(data_get($delivery->payload, 'actor.type'))->toBe('assistant');
+    $this->getJson(ADMIN_TEST_PATH.'/bookings?reference='.$booking->reference)
+        ->assertOk()->assertJsonPath('data.0.refund_review_required', $paidBaisa > 0);
+    expect(fn () => $unsigned->sign('data:image/png;base64,'.base64_encode('late signature'), 'Late signer'))
+        ->toThrow(HttpException::class);
+    expect($unsigned->refresh()->signed_at)->toBeNull();
+    Http::assertNothingSent();
+})->with([0, 4000, 10000]);
+
+test('cancel is disabled by default, requires dedicated permission and rejects stale or pending-payment bookings', function () {
+    $staff = adminIntegrationEmployee('Update:Booking', 'Approve:Booking');
+    $booking = Booking::factory()->create(['state' => Approved::$name]);
+    $url = ADMIN_TEST_PATH.'/bookings/'.$booking->reference.'/cancel';
+    $body = ['reason' => 'Owner approved'];
+    $this->postJson($url, $body)->assertUnauthorized();
+    $this->withToken(ADMIN_TEST_TOKEN)->postJson($url, $body)->assertForbidden();
+    config(['byruhaa.admin_integration.cancel_enabled' => true]);
+    $this->postJson($url, $body)->assertForbidden();
+    $staff->givePermissionTo(Permission::findOrCreate('Cancel:Booking', 'web'));
+    $this->postJson($url, [])->assertUnprocessable();
+    $this->postJson($url, ['reason' => '   '])->assertUnprocessable();
+    $this->postJson(ADMIN_TEST_PATH.'/bookings/missing/cancel', $body)->assertNotFound();
+    $pending = Booking::factory()->create();
+    $this->postJson(ADMIN_TEST_PATH.'/bookings/'.$pending->reference.'/cancel', $body)->assertConflict();
+    $rejected = Booking::factory()->create(['state' => Rejected::$name]);
+    $this->postJson(ADMIN_TEST_PATH.'/bookings/'.$rejected->reference.'/cancel', $body)->assertConflict();
+    $cancelledEvent = Booking::factory()->for(Event::factory()->state(['status' => EventStatus::Cancelled]))->create(['state' => Approved::$name]);
+    $this->postJson(ADMIN_TEST_PATH.'/bookings/'.$cancelledEvent->reference.'/cancel', $body)->assertConflict();
+    $schedule = BookingPaymentSchedule::factory()->for($booking)->create();
+    $installment = BookingInstallment::factory()->for($schedule, 'paymentSchedule')->create();
+    $payment = Payment::factory()->for($installment, 'bookingInstallment')->create(['state' => PaymentState::Pending]);
+    $seat = BookingSeatAllocation::factory()->for($booking)->create();
+    $this->postJson($url, $body)->assertConflict();
+    expect($booking->refresh()->state)->toBeInstanceOf(Approved::class)
+        ->and($booking->admin_cancelled_at)->toBeNull()
+        ->and($seat->refresh()->state)->toBe(SeatAllocationState::Held)
+        ->and($booking->webhookDeliveries()->where('event', 'booking.cancelled')->count())->toBe(0);
+    $payment->update(['state' => PaymentState::Cancelled]);
+    $this->postJson($url, $body)->assertOk();
+    $staff->revokePermissionTo('Cancel:Booking');
+    $this->postJson($url, $body)->assertForbidden();
+});
+
+test('late verified capture on an individually cancelled booking opens Finance review without automatic refund', function () {
+    adminIntegrationEmployee('Cancel:Booking');
+    config([
+        'byruhaa.admin_integration.cancel_enabled' => true,
+        'payments.default' => 'thawani',
+        'thawani.mode' => 'test',
+        'thawani.test.secret_key' => 'test_secret_key',
+        'thawani.test.publishable_key' => 'test_publishable_key',
+        'thawani.test.base_url' => 'https://uatcheckout.thawani.om/api/v1',
+    ]);
+    $booking = Booking::factory()->create(['state' => Approved::$name, 'total_baisa' => 10000]);
+    $schedule = BookingPaymentSchedule::factory()->for($booking)->create(['total_baisa' => 10000]);
+    $installment = BookingInstallment::factory()->for($schedule, 'paymentSchedule')->create(['amount_baisa' => 10000]);
+    $payment = Payment::factory()->for($installment, 'bookingInstallment')->create([
+        'amount_baisa' => 10000,
+        'state' => PaymentState::Cancelled,
+        'provider_session_id' => 'checkout_late_admin',
+        'provider_payment_status' => 'cancelled',
+    ]);
+    $seat = BookingSeatAllocation::factory()->for($booking)->create();
+    $this->withToken(ADMIN_TEST_TOKEN)->postJson(ADMIN_TEST_PATH.'/bookings/'.$booking->reference.'/cancel', ['reason' => 'Owner approved'])
+        ->assertOk()->assertJsonPath('data.refund_review_required', false);
+    Http::fake([
+        'https://uatcheckout.thawani.om/api/v1/checkout/session/checkout_late_admin' => Http::response([
+            'success' => true,
+            'data' => [
+                'session_id' => 'checkout_late_admin',
+                'client_reference_id' => $payment->reference,
+                'payment_id' => 'late_admin_payment',
+                'payment_status' => 'paid',
+                'total_amount' => 10000,
+            ],
+        ]),
+    ]);
+    app(ConfirmThawaniPayment::class)->confirm($payment);
+    expect($payment->refresh()->state)->toBe(PaymentState::Paid)
+        ->and($booking->refresh()->refund_review_required)->toBeTrue()
+        ->and($booking->state)->toBeInstanceOf(Cancelled::class)
+        ->and($seat->refresh()->state)->toBe(SeatAllocationState::Released)
+        ->and(PaymentRefund::query()->count())->toBe(0);
+    Http::assertSentCount(1);
+});
+
+test('Finance referral is filterable and only authorized staff can mark the review complete', function () {
+    Http::fake([]);
+    $integration = adminIntegrationEmployee('Cancel:Booking');
+    config(['byruhaa.admin_integration.cancel_enabled' => true]);
+    $booking = Booking::factory()->create(['state' => Approved::$name, 'total_baisa' => 10000]);
+    $schedule = BookingPaymentSchedule::factory()->for($booking)->create();
+    $installment = BookingInstallment::factory()->for($schedule, 'paymentSchedule')->create(['state' => BookingInstallmentState::Paid]);
+    $payment = Payment::factory()->for($installment, 'bookingInstallment')->create(['state' => PaymentState::Paid, 'amount_baisa' => 10000]);
+    $other = Booking::factory()->create();
+    $this->withToken(ADMIN_TEST_TOKEN)->postJson(ADMIN_TEST_PATH.'/bookings/'.$booking->reference.'/cancel', ['reason' => 'Owner approved'])->assertOk();
+    $reader = User::factory()->create();
+    $reader->syncRoles([]);
+    $reader->givePermissionTo(Permission::findOrCreate('ViewAny:Booking', 'web'));
+    $this->actingAs($reader, 'web');
+    Livewire::test(ListBookings::class)
+        ->filterTable('refund_review_required', true)
+        ->assertCanSeeTableRecords([$booking])->assertCanNotSeeTableRecords([$other])
+        ->assertActionHidden(TestAction::make('completeRefundReview')->table($booking));
+
+    $reader->givePermissionTo(Permission::findOrCreate('Update:PaymentRefund', 'web'));
+    Livewire::test(ListBookings::class)
+        ->assertActionVisible(TestAction::make('completeRefundReview')->table($booking))
+        ->callAction(TestAction::make('completeRefundReview')->table($booking))
+        ->assertHasNoActionErrors();
+    expect($booking->refresh()->refund_review_required)->toBeFalse()
+        ->and($booking->refund_reviewed_by_user_id)->toBe($reader->id)
+        ->and($booking->refund_reviewed_at)->not->toBeNull()
+        ->and($payment->refresh()->state)->toBe(PaymentState::Paid)
+        ->and(PaymentRefund::query()->count())->toBe(0);
+    Http::assertNothingSent();
 });

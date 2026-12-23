@@ -303,6 +303,38 @@
           "response": []
         },
         {
+          "name": "Cancel approved booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "url": "{{base_url}}/api/v1/integrations/admin/bookings/{{booking_reference}}/cancel",
+            "body": {"mode": "raw", "raw": "{\"reason\":\"Synthetic rehearsal only\"}", "options": {"raw": {"language": "json"}}},
+            "description": "Use only in an authorized staging rehearsal on a disposable approved booking after exact owner confirmation. Requires Cancel:Booking and BYRUHAA_ADMIN_BOOKING_CANCEL_ENABLED. No automatic payout. 409 for unresolved payments or a stale/conflicting decision."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cancellation is recorded and refund review is explicit', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.reference).to.eql(pm.variables.get('booking_reference'));",
+                  "  pm.expect(data.status).to.eql('cancelled');",
+                  "  pm.expect(data.refund_review_required).to.be.a('boolean');",
+                  "  pm.expect(data.paid_baisa).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "List verified payments",
           "request": {
             "method": "GET",

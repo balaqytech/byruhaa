@@ -16,10 +16,19 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
 
 class BookingsTable
 {
+    private static function canReviewRefund(): bool
+    {
+        $user = auth('web')->user();
+
+        return $user instanceof User && ($user->isPanelAdministrator() || $user->checkPermissionTo('Update:PaymentRefund', 'web'));
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -40,12 +49,17 @@ class BookingsTable
                 TextColumn::make('state')
                     ->label(__('admin.fields.state'))
                     ->badge(),
+                TextColumn::make('refund_review_required')
+                    ->label(__('admin.fields.refund_review_required'))
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('admin.statuses.pending') : '-')
+                    ->color('warning')->badge(),
                 TextColumn::make('created_at')
                     ->label(__('admin.fields.created_at'))
                     ->dateTime()
                     ->sortable(),
             ])
             ->filters([
+                TernaryFilter::make('refund_review_required')->label(__('admin.fields.refund_review_required')),
                 SelectFilter::make('state')
                     ->label(__('admin.fields.state'))
                     ->options([
@@ -98,6 +112,24 @@ class BookingsTable
                             'cancellation_reason' => trim((string) $data['reason']),
                         ])->save();
                         $record->state->transitionTo(Cancelled::class);
+                    }),
+                Action::make('completeRefundReview')
+                    ->label(__('admin.actions.complete_refund_review'))
+                    ->visible(fn (Booking $record): bool => $record->refund_review_required && self::canReviewRefund())
+                    ->requiresConfirmation()
+                    ->modalDescription(__('admin.fields.refund_review_completion_help'))
+                    ->action(function (Booking $record): void {
+                        abort_unless(self::canReviewRefund(), 403);
+                        DB::transaction(function () use ($record): void {
+                            $booking = Booking::query()->whereKey($record->id)->lockForUpdate()->firstOrFail();
+                            if ($booking->refund_review_required) {
+                                $booking->forceFill([
+                                    'refund_review_required' => false,
+                                    'refund_reviewed_at' => now(),
+                                    'refund_reviewed_by_user_id' => auth('web')->id(),
+                                ])->save();
+                            }
+                        });
                     }),
                 ViewAction::make(),
                 EditAction::make(),
