@@ -387,7 +387,7 @@ All paths below start with /api/v1/integrations/admin. Grants are evaluated agai
 | POST /bookings/{reference}/approve | Approve:Booking | Empty body; only a pending booking can be approved |
 | POST /bookings/{reference}/reject | Update:Booking | Required reason string, up to 1000 characters; payments in progress or recorded require staff review |
 | POST /bookings/{reference}/cancel | Cancel:Booking | Required nonblank reason, up to 1000 characters; approved bookings only, paid or unpaid; pending payment attempts require staff reconciliation |
-| GET /payments | ViewAny:Payment | Required from/to on paid_at; recorded payments, not a net-sales report |
+| GET /payments | ViewAny:Payment | Required from/to on paid_at; recorded payments, not a net-sales report. For booking payments, `subject_type=booking` and `subject_reference` is the booking reference (including historical payments); `reference` remains the payment reference. Other subjects retain their stored values. |
 | GET /refunds | ViewAny:PaymentRefund | Required from/to on processed_at; completed Finance refunds |
 | GET /store/orders | ViewAny:Order | Optional from/to on order creation; current status and paid_at are returned |
 | GET /store/refunds | ViewAny:OrderRefundRequest | Required from/to on paid_at; completed store payouts including cash |

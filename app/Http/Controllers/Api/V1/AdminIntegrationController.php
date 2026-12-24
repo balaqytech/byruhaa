@@ -134,11 +134,34 @@ class AdminIntegrationController extends Controller
     {
         $this->staff($request, 'ViewAny:Payment');
         $data = $request->validate([...$this->paginationRules(), ...$this->dateRules(required: true)]);
-        $query = Payment::query()->select(['id', 'reference', 'subject_type', 'subject_reference', 'state', 'paid_at', 'amount_baisa', 'currency']);
+        $query = Payment::query()->select([
+            'id', 'reference', 'subject_type', 'subject_reference', 'state', 'paid_at', 'amount_baisa', 'currency', 'booking_installment_id',
+        ])->with([
+            'bookingInstallment:id,booking_payment_schedule_id',
+            'bookingInstallment.paymentSchedule:id,booking_id',
+            'bookingInstallment.paymentSchedule.booking:id,reference',
+        ]);
         $this->constrainDates($query, $data, 'paid_at');
 
-        return response()->json($query->orderByDesc('paid_at')->orderByDesc('id')
-            ->paginate($request->integer('per_page', 20), page: $request->integer('page', 1)));
+        $page = $query->orderByDesc('paid_at')->orderByDesc('id')
+            ->paginate($request->integer('per_page', 20), page: $request->integer('page', 1));
+
+        $page->through(function (Payment $payment): array {
+            $bookingReference = $payment->bookingInstallment?->paymentSchedule?->booking?->reference;
+
+            return [
+                'id' => $payment->id,
+                'reference' => $payment->reference,
+                'subject_type' => $bookingReference === null ? $payment->subject_type : 'booking',
+                'subject_reference' => $bookingReference ?? $payment->subject_reference,
+                'state' => $payment->state->value,
+                'paid_at' => $payment->paid_at?->toJSON(),
+                'amount_baisa' => $payment->amount_baisa,
+                'currency' => $payment->currency,
+            ];
+        });
+
+        return response()->json($page);
     }
 
     public function refunds(Request $request): JsonResponse

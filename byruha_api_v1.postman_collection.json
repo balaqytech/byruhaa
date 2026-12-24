@@ -338,6 +338,7 @@
           "name": "List verified payments",
           "request": {
             "method": "GET",
+            "description": "Booking payments return subject_type=booking and subject_reference equal to the booking reference, including historical payments. reference is the distinct payment reference. Non-booking subjects retain their stored fields. Read-only; no historical rows are rewritten.",
             "header": [
               {
                 "key": "Accept",
@@ -346,6 +347,25 @@
             ],
             "url": "{{base_url}}/api/v1/integrations/admin/payments?from={{admin_from}}&to={{admin_to}}"
           },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Paginated payment references', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.be.an('array');",
+                  "  data.forEach(function (payment) {",
+                  "    pm.expect(payment.reference).to.be.a('string');",
+                  "    if (payment.subject_type === 'booking') pm.expect(payment.subject_reference).to.be.a('string').and.not.be.empty;",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
           "response": []
         },
         {
