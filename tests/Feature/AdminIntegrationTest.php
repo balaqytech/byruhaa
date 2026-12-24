@@ -275,6 +275,58 @@ test('financial and customer lists expose only allowed summaries', function () {
     $this->getJson(ADMIN_TEST_PATH.'/store/refunds?from=2026-12-20&to=2026-12-20')->assertForbidden();
 });
 
+test('administrative payments resolve booking references without rewriting financial records', function (): void {
+    $staff = adminIntegrationEmployee('ViewAny:Payment');
+    $booking = Booking::factory()->create();
+    $schedule = BookingPaymentSchedule::factory()->for($booking)->create();
+    $first = BookingInstallment::factory()->for($schedule, 'paymentSchedule')->create(['sequence' => 1]);
+    $second = BookingInstallment::factory()->for($schedule, 'paymentSchedule')->create(['sequence' => 2]);
+
+    $legacy = Payment::factory()->for($first, 'bookingInstallment')->create([
+        'state' => PaymentState::Paid,
+        'paid_at' => '2026-12-20 09:00:00',
+        'subject_type' => null,
+        'subject_reference' => null,
+    ]);
+    $new = Payment::factory()->for($second, 'bookingInstallment')->create([
+        'state' => PaymentState::Paid,
+        'paid_at' => '2026-12-20 10:00:00',
+    ]);
+    $other = Payment::factory()->create([
+        'booking_installment_id' => null,
+        'subject_type' => 'store_order',
+        'subject_reference' => 'STORE-EXAMPLE',
+        'state' => PaymentState::Paid,
+        'paid_at' => '2026-12-20 11:00:00',
+    ]);
+    Payment::factory()->create(['state' => PaymentState::Pending]);
+    Payment::factory()->create(['state' => PaymentState::Paid, 'paid_at' => '2026-12-21 09:00:00']);
+
+    $url = ADMIN_TEST_PATH.'/payments?from=2026-12-20&to=2026-12-20&per_page=2';
+    $this->withToken(ADMIN_TEST_TOKEN)->getJson($url)
+        ->assertOk()->assertJsonPath('total', 3)
+        ->assertJsonPath('data.0.reference', $other->reference)
+        ->assertJsonPath('data.0.subject_type', 'store_order')
+        ->assertJsonPath('data.0.subject_reference', 'STORE-EXAMPLE')
+        ->assertJsonPath('data.1.reference', $new->reference)
+        ->assertJsonPath('data.1.subject_type', 'booking')
+        ->assertJsonPath('data.1.subject_reference', $booking->reference)
+        ->assertJsonMissingPath('data.1.booking_installment')
+        ->assertJsonMissingPath('data.1.booking_installment_id');
+    $this->getJson($url.'&page=2')->assertOk()
+        ->assertJsonPath('data.0.reference', $legacy->reference)
+        ->assertJsonPath('data.0.subject_type', 'booking')
+        ->assertJsonPath('data.0.subject_reference', $booking->reference)
+        ->assertJsonPath('data.0.amount_baisa', $legacy->amount_baisa)
+        ->assertJsonPath('data.0.currency', $legacy->currency)
+        ->assertJsonPath('data.0.state', 'paid');
+
+    expect($legacy->refresh()->subject_reference)->toBeNull()
+        ->and($legacy->subject_type)->toBeNull();
+    $staff->revokePermissionTo('ViewAny:Payment');
+    $this->getJson($url)->assertForbidden();
+});
+
 test('administrative customer search matches a name substring and treats wildcards literally', function (): void {
     adminIntegrationEmployee('ViewAny:Customer');
     $matched = Customer::factory()->create(['name' => 'أحمد سعيد']);
