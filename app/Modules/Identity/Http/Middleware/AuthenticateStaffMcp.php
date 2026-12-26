@@ -34,6 +34,13 @@ class AuthenticateStaffMcp
 
         Auth::shouldUse('staff-mcp');
 
-        return $next($request);
+        // Attribute audited mutations to the authenticated MCP employee, not a browser session.
+        $auditGuards = config('audit.user.guards');
+        config(['audit.user.guards' => ['staff-mcp']]);
+        try {
+            return $next($request);
+        } finally {
+            config(['audit.user.guards' => $auditGuards]);
+        }
     }
 }

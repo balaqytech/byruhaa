@@ -11,9 +11,9 @@ use Illuminate\Support\Arr;
 final class EventEditWebhook
 {
     /** @return array<string, mixed>|null */
-    public function capture(Event $event): ?array
+    public function capture(Event $event, ?User $staff = null): ?array
     {
-        if (! config('byruhaa.admin_integration.outbound_events_enabled') || ! Filament::auth()->user() instanceof User) {
+        if (! config('byruhaa.admin_integration.outbound_events_enabled') || ! ($staff ?? Filament::auth()->user()) instanceof User) {
             return null;
         }
 
@@ -21,9 +21,9 @@ final class EventEditWebhook
     }
 
     /** @param array<string, mixed>|null $before */
-    public function publish(Event $event, ?array $before): void
+    public function publish(Event $event, ?array $before, ?User $staff = null): void
     {
-        $staff = Filament::auth()->user();
+        $staff ??= Filament::auth()->user();
 
         if ($before === null || ! $staff instanceof User) {
             return;
