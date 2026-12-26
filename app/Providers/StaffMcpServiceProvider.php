@@ -18,7 +18,7 @@ class StaffMcpServiceProvider extends ServiceProvider
     public function boot(): void
     {
         config(['passport.guard' => 'web']);
-        Passport::tokensCan([StaffMcpClient::SCOPE => 'Read Byruha events and bookings as an employee']);
+        Passport::tokensCan([StaffMcpClient::SCOPE => 'Access Byruha events and bookings according to existing employee permissions']);
         Passport::setDefaultScope([StaffMcpClient::SCOPE]);
         Passport::tokensExpireIn(new DateInterval('PT15M'));
         Passport::refreshTokensExpireIn(new DateInterval('P14D'));
