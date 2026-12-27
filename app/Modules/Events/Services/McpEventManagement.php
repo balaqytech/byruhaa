@@ -47,7 +47,7 @@ final class McpEventManagement
     {
         $permission = self::PERMISSIONS[$operation] ?? null;
 
-        return config('staff-mcp.management_enabled') && $permission !== null
+        return config('staff-mcp.enabled') && $permission !== null
             && ($permission === 'Cancel:Booking'
                 ? $staff->checkPermissionTo($permission, 'web')
                 : ($staff->isPanelAdministrator() || $staff->can($permission)));

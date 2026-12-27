@@ -21,11 +21,6 @@ class GetBookingDetails extends StaffReadTool
 
     public function __construct(private BookingPaymentSummary $payments) {}
 
-    public function shouldRegister(): bool
-    {
-        return (bool) config('staff-mcp.management_enabled');
-    }
-
     public function schema(JsonSchema $schema): array
     {
         return ['reference' => $schema->string()->max(100)->required()];

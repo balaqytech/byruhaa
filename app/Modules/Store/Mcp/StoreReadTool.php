@@ -9,14 +9,9 @@ abstract class StoreReadTool extends StaffReadTool
 {
     public function __construct(protected StoreMcpQueries $queries) {}
 
-    public function shouldRegister(): bool
-    {
-        return (bool) config('staff-mcp.store_enabled');
-    }
-
     protected function canRead(User $staff): bool
     {
-        if (! config('staff-mcp.store_enabled')) {
+        if (! config('staff-mcp.enabled')) {
             return false;
         }
 
