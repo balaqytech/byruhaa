@@ -25,6 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 beforeEach(function (): void {
@@ -695,6 +696,23 @@ test('store MCP orders and sales use minimized data, current permissions and act
     staffMcpCall($this, $token, 'change_store_order_status', ['reference' => $order->reference, 'expected_status' => 'confirmed', 'status' => 'ready_for_pickup'])->assertJsonPath('result.isError', true);
     expect($order->refresh()->status->getValue())->toBe('preparing')->and((int) $order->statusHistory()->firstOrFail()->actor_user_id)->toBe($staff->id);
     staffMcpCall($this, $readerToken, 'get_store_order', ['reference' => $order->reference])->assertJsonPath('result.isError', true);
+});
+
+test('store MCP requires explicit workspace board permissions even for panel administrators', function (): void {
+    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true]);
+    $staff = staffMcpEmployee();
+    $staff->assignRole(Role::findOrCreate('super_admin', 'web'));
+    $token = staffMcpTokens($this, $staff)['access_token'];
+
+    staffMcpCall($this, $token, 'list_store_products', [])->assertJsonPath('result.structuredContent.total', 0);
+    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'list_pickup_orders', [])->assertJsonPath('result.isError', true);
+
+    $staff->givePermissionTo(Permission::findOrCreate('View:BaristaBoard', 'web'));
+    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.structuredContent.total', 0);
+    staffMcpCall($this, $token, 'list_pickup_orders', [])->assertJsonPath('result.isError', true);
+    $staff->revokePermissionTo('View:BaristaBoard');
+    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.isError', true);
 });
 
 test('barista and pickup staff MCP tools respect existing workflow permissions and schedule', function (): void {
