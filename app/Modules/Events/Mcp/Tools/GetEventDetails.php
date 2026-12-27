@@ -16,11 +16,6 @@ class GetEventDetails extends StaffReadTool
 
     protected string $permission = 'View:Event';
 
-    public function shouldRegister(): bool
-    {
-        return (bool) config('staff-mcp.management_enabled');
-    }
-
     public function schema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->max(255)->required()];

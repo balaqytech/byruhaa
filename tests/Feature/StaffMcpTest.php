@@ -144,7 +144,7 @@ test('Passport validates PKCE and binds code exchange and refresh to the staff M
 
     staffMcpRequest($this, 'tools/list', token: $original['access_token'])->assertUnauthorized();
     staffMcpRequest($this, 'tools/list', token: $replacement['access_token'])->assertOk()
-        ->assertJsonCount(4, 'result.tools');
+        ->assertJsonCount(15, 'result.tools');
     $this->post(StaffMcpClient::TOKEN_PATH, $refresh)->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
 });
 
@@ -312,7 +312,7 @@ test('booking approval requires an explicit permission even for staff who can li
     expect(Permission::findByName(McpBookingApproval::PERMISSION, 'web'))->toBeInstanceOf(Permission::class)
         ->and($staff->checkPermissionTo(McpBookingApproval::PERMISSION, 'web'))->toBeFalse();
 
-    staffMcpRequest($this, 'tools/list', token: $token)->assertOk()->assertJsonCount(4, 'result.tools');
+    staffMcpRequest($this, 'tools/list', token: $token)->assertOk()->assertJsonCount(15, 'result.tools');
     staffMcpRequest($this, 'tools/call', [
         'name' => 'approve_booking',
         'arguments' => ['reference' => $booking->reference],
@@ -503,7 +503,6 @@ function staffMcpCall(TestCase $test, string $token, string $tool, array $argume
 }
 
 test('direct management uses current Shield permissions and destructive tool hints with no browser confirmation', function (): void {
-    config(['staff-mcp.management_enabled' => true]);
     $staff = staffMcpEmployee('Update:Event', 'View:Event');
     $viewer = staffMcpEmployee('View:Event');
     $token = staffMcpTokens($this, $staff)['access_token'];
@@ -528,7 +527,6 @@ test('direct management uses current Shield permissions and destructive tool hin
 
 test('direct creation leaves a draft and confirmed operation emits its ordinary event update webhook', function (): void {
     config([
-        'staff-mcp.management_enabled' => true,
         'byruhaa.admin_integration.outbound_events_enabled' => true,
         'byruhaa.uchat.webhook_url' => 'https://partner.test/webhooks/event-update',
         'byruhaa.uchat.webhook_signing_secret' => 'secret',
@@ -553,7 +551,6 @@ test('direct creation leaves a draft and confirmed operation emits its ordinary 
 });
 
 test('event discount changes preserve ownership, permission and existing booking amounts', function (): void {
-    config(['staff-mcp.management_enabled' => true]);
     $staff = staffMcpEmployee('Create:Discount', 'Update:Discount', 'ViewAny:Discount');
     $token = staffMcpTokens($this, $staff)['access_token'];
     $event = Event::factory()->create();
@@ -568,7 +565,6 @@ test('event discount changes preserve ownership, permission and existing booking
 });
 
 test('reject and cancel use the existing booking workflow and same Shield permissions', function (): void {
-    config(['staff-mcp.management_enabled' => true]);
     $staff = staffMcpEmployee('Update:Booking', 'Cancel:Booking', 'View:Booking');
     $token = staffMcpTokens($this, $staff)['access_token'];
     $booking = Booking::factory()->create();
@@ -581,7 +577,6 @@ test('reject and cancel use the existing booking workflow and same Shield permis
 });
 
 test('price tiers coupons and payment plans use existing resource permissions and direct writes', function (): void {
-    config(['staff-mcp.management_enabled' => true]);
     $staff = staffMcpEmployee('Update:Event', 'Create:Coupon', 'Update:Coupon', 'ViewAny:Coupon', 'Create:EventPaymentPlan', 'Update:EventPaymentPlan', 'ViewAny:EventPaymentPlan');
     $token = staffMcpTokens($this, $staff)['access_token'];
     $event = Event::factory()->create(['price_baisa' => 10000]);
@@ -609,7 +604,7 @@ test('price tiers coupons and payment plans use existing resource permissions an
 });
 
 test('direct MCP event write audit identifies the bearer staff rather than a browser account', function (): void {
-    config(['staff-mcp.management_enabled' => true, 'audit.console' => true]);
+    config(['audit.console' => true]);
     $staff = staffMcpEmployee('Update:Event');
     $browser = User::factory()->admin()->create();
     $token = staffMcpTokens($this, $staff)['access_token'];
@@ -621,14 +616,12 @@ test('direct MCP event write audit identifies the bearer staff rather than a bro
     expect((int) $audit->user_id)->toBe($staff->id)->and($audit->new_values['price_baisa'])->toBe(5500);
 });
 
-test('store MCP is separately opt-in and registers all 20 tools with existing permissions', function (): void {
+test('one MCP switch enables tools with existing employee permissions and disables all authenticated operations', function (): void {
     $staff = staffMcpEmployee('ViewAny:Category', 'View:Product', 'ViewAny:Product', 'ViewAny:Order', 'View:Order', 'Create:Category', 'Update:Category', 'Create:Product', 'Update:Product', 'Adjust:ProductStock', 'Update:Order', 'View:BaristaBoard', 'Prepare:BaristaOrders', 'View:PickupBoard', 'Complete:PickupOrders');
     $token = staffMcpTokens($this, $staff)['access_token'];
+    $reader = staffMcpEmployee('View:Event', 'View:Product');
+    $readerToken = staffMcpTokens($this, $reader)['access_token'];
     $all = fn () => collect(staffMcpRequest($this, 'tools/list', ['per_page' => 50], $token)->assertOk()->json('result.tools'));
-    expect($all()->pluck('name')->all())->not->toContain('list_store_products');
-    config(['staff-mcp.store_enabled' => true]);
-    expect($all()->pluck('name')->all())->toContain('list_store_products', 'list_pickup_orders')->not->toContain('create_store_product');
-    config(['staff-mcp.management_enabled' => true]);
     $tools = $all();
     $names = $tools->pluck('name')->all();
     expect($names)->toContain(
@@ -639,10 +632,23 @@ test('store MCP is separately opt-in and registers all 20 tools with existing pe
     expect($tools->firstWhere('name', 'get_store_product')['annotations']['readOnlyHint'])->toBeTrue();
     $staff->revokePermissionTo('Adjust:ProductStock');
     expect($all()->pluck('name')->all())->not->toContain('adjust_store_stock');
+    $readTools = collect(staffMcpRequest($this, 'tools/list', ['per_page' => 50], $readerToken)->assertOk()->json('result.tools'));
+    expect($readTools->every(fn ($tool) => $tool['annotations']['readOnlyHint']))->toBeTrue();
+    staffMcpCall($this, $readerToken, 'get_event_details', ['slug' => Event::factory()->create()->slug])->assertJsonStructure(['result' => ['structuredContent' => ['slug']]]);
+    staffMcpCall($this, $readerToken, 'get_store_product', ['slug' => Product::factory()->create()->slug])->assertJsonStructure(['result' => ['structuredContent' => ['slug']]]);
+    staffMcpRequest($this, 'tools/call', ['name' => 'create_store_product', 'arguments' => []], $readerToken)->assertBadRequest();
+    config(['staff-mcp.enabled' => false]);
+    $this->getJson(StaffMcpClient::METADATA_PATH)->assertNotFound();
+    staffMcpRequest($this, 'tools/list', token: $token)->assertNotFound();
+    staffMcpRequest($this, 'tools/call', ['name' => 'get_store_product', 'arguments' => ['slug' => 'test']], $readerToken)->assertNotFound();
+    staffMcpRequest($this, 'tools/call', ['name' => 'create_store_product', 'arguments' => []], $token)->assertNotFound();
+    staffMcpRequest($this, 'tools/call', ['name' => 'approve_booking', 'arguments' => ['reference' => 'test']], $token)->assertNotFound();
+    config(['staff-mcp.enabled' => true]);
+    staffMcpRequest($this, 'tools/list', token: $token)->assertOk();
 });
 
 test('store MCP catalog publication, option ownership and audited stock use current domain safeguards', function (): void {
-    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true, 'audit.console' => true]);
+    config(['audit.console' => true]);
     $staff = staffMcpEmployee('ViewAny:Category', 'View:Product', 'ViewAny:Product', 'Create:Category', 'Update:Category', 'Create:Product', 'Update:Product', 'Adjust:ProductStock');
     $token = staffMcpTokens($this, $staff)['access_token'];
     $viewer = staffMcpEmployee('View:Product');
@@ -676,7 +682,6 @@ test('store MCP catalog publication, option ownership and audited stock use curr
 });
 
 test('store MCP orders and sales use minimized data, current permissions and actual store state workflow', function (): void {
-    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true]);
     Queue::fake();
     $staff = staffMcpEmployee('ViewAny:Order', 'View:Order', 'Update:Order');
     $token = staffMcpTokens($this, $staff)['access_token'];
@@ -699,7 +704,6 @@ test('store MCP orders and sales use minimized data, current permissions and act
 });
 
 test('store MCP requires explicit workspace board permissions even for panel administrators', function (): void {
-    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true]);
     $staff = staffMcpEmployee();
     $staff->assignRole(Role::findOrCreate('super_admin', 'web'));
     $token = staffMcpTokens($this, $staff)['access_token'];
@@ -716,7 +720,6 @@ test('store MCP requires explicit workspace board permissions even for panel adm
 });
 
 test('barista and pickup staff MCP tools respect existing workflow permissions and schedule', function (): void {
-    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true]);
     Queue::fake();
     $barista = staffMcpEmployee('View:Product', 'View:BaristaBoard', 'Prepare:BaristaOrders');
     $baristaToken = staffMcpTokens($this, $barista)['access_token'];

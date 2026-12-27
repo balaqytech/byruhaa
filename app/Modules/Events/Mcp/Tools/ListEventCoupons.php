@@ -16,11 +16,6 @@ class ListEventCoupons extends StaffReadTool
 
     protected string $permission = 'ViewAny:Coupon';
 
-    public function shouldRegister(): bool
-    {
-        return (bool) config('staff-mcp.management_enabled');
-    }
-
     public function schema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required(), 'page' => $schema->integer()->min(1)->max(10000), 'per_page' => $schema->integer()->min(1)->max(50)];

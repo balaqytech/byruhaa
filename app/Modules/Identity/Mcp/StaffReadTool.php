@@ -59,7 +59,7 @@ abstract class StaffReadTool extends Tool
 
     protected function canRead(User $staff): bool
     {
-        return $staff->isPanelAdministrator() || $staff->can($this->permission);
+        return config('staff-mcp.enabled') && ($staff->isPanelAdministrator() || $staff->can($this->permission));
     }
 
     /** @return array<string, list<mixed>> */

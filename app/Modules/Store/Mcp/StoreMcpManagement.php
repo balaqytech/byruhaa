@@ -24,7 +24,7 @@ final class StoreMcpManagement
     /** @param list<string> $permissions */
     public function allowed(User $user, array $permissions): bool
     {
-        if (! config('staff-mcp.store_enabled') || ! config('staff-mcp.management_enabled')) {
+        if (! config('staff-mcp.enabled')) {
             return false;
         }
         foreach ($permissions as $permission) {
