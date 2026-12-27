@@ -1,12 +1,12 @@
 <?php
 
-use App\Modules\Events\Mcp\StaffEventsServer;
 use App\Modules\Identity\Http\Controllers\StaffMcpConnectionController;
 use App\Modules\Identity\Http\Middleware\AuthenticateStaffMcp;
 use App\Modules\Identity\Http\Middleware\AuthorizeStaffMcpConsent;
 use App\Modules\Identity\Http\Middleware\EnsureStaffMcpEnabled;
 use App\Modules\Identity\Http\Middleware\ValidateStaffMcpGrant;
 use App\Modules\Identity\Mcp\StaffMcpClient;
+use App\Support\Mcp\StaffOperationsServer;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
@@ -55,7 +55,7 @@ Route::middleware(EnsureStaffMcpEnabled::class)->group(function (): void {
     });
 
     Route::middleware([AuthenticateStaffMcp::class, 'throttle:120,1'])->group(function (): void {
-        Mcp::web(StaffMcpClient::RESOURCE_PATH, StaffEventsServer::class)
+        Mcp::web(StaffMcpClient::RESOURCE_PATH, StaffOperationsServer::class)
             ->withoutMiddleware(AddWwwAuthenticateHeader::class)
             ->name('staff-mcp.tools');
     });

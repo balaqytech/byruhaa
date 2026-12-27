@@ -21,7 +21,7 @@ abstract class StaffReadTool extends Tool
         $outcome = 'error';
 
         try {
-            if (! $staff instanceof User || (! $staff->isPanelAdministrator() && ! $staff->can($this->permission))) {
+            if (! $staff instanceof User || ! $this->canRead($staff)) {
                 $outcome = 'forbidden';
 
                 return Response::error('You do not have permission to use this tool.');
@@ -55,6 +55,11 @@ abstract class StaffReadTool extends Tool
                 'outcome' => $outcome,
             ]);
         }
+    }
+
+    protected function canRead(User $staff): bool
+    {
+        return $staff->isPanelAdministrator() || $staff->can($this->permission);
     }
 
     /** @return array<string, list<mixed>> */
