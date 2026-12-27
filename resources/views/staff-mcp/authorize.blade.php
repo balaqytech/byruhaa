@@ -4,12 +4,8 @@
     @if ($user->checkPermissionTo('Approve:Booking', 'web'))
         <flux:text>{{ __('يمكن لـ Claude الموافقة على الحجوزات باستخدام صلاحية حسابك.') }}</flux:text>
     @endif
-    @if (config('staff-mcp.management_enabled'))
-        <flux:text>تتوفر أيضًا أدوات تعديل الفعاليات والخصومات والحجوزات بحسب صلاحيات حسابك الحالية؛ يستطيع المساعد تنفيذ هذه العمليات بعد ربط الحساب.</flux:text>
-    @endif
-    @if (config('staff-mcp.store_enabled'))
-        <flux:text>تتوفر أدوات قراءة منتجات وطلبات المتجر بحسب صلاحيات الحساب، وتتوفر أدوات الإدارة عند تفعيلها.</flux:text>
-    @endif
+    <flux:text>تتوفر أيضًا أدوات تعديل الفعاليات والخصومات والحجوزات بحسب صلاحيات حسابك الحالية؛ يستطيع المساعد تنفيذ هذه العمليات بعد ربط الحساب.</flux:text>
+    <flux:text>تتوفر أدوات قراءة وإدارة منتجات وطلبات المتجر والمخزون بحسب الصلاحيات الحالية لحسابك.</flux:text>
     <flux:text>{{ __('الحساب') }} <bdi>{{ $user->email }}</bdi></flux:text>
 
     <div class="flex flex-wrap gap-3">

@@ -19,7 +19,7 @@ class McpBookingApproval
 
     public function allowed(User $staff): bool
     {
-        return $staff->checkPermissionTo(self::PERMISSION, 'web');
+        return config('staff-mcp.enabled') && $staff->checkPermissionTo(self::PERMISSION, 'web');
     }
 
     /** @return array{status: 'approved', reference: string} */
