@@ -13,6 +13,11 @@ use App\Modules\Events\States\Booking\PendingReview;
 use App\Modules\Identity\Mcp\StaffMcpClient;
 use App\Modules\Identity\Models\Customer;
 use App\Modules\Identity\Models\User;
+use App\Modules\Store\Actions\ReserveInventory;
+use App\Modules\Store\Models\InventoryMovement;
+use App\Modules\Store\Models\Order;
+use App\Modules\Store\Models\OrderItem;
+use App\Modules\Store\Models\Product;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -20,6 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 beforeEach(function (): void {
@@ -613,4 +619,118 @@ test('direct MCP event write audit identifies the bearer staff rather than a bro
         ->assertJsonPath('result.structuredContent.slug', $event->slug);
     $audit = $event->audits()->where('event', 'updated')->latest('id')->firstOrFail();
     expect((int) $audit->user_id)->toBe($staff->id)->and($audit->new_values['price_baisa'])->toBe(5500);
+});
+
+test('store MCP is separately opt-in and registers all 20 tools with existing permissions', function (): void {
+    $staff = staffMcpEmployee('ViewAny:Category', 'View:Product', 'ViewAny:Product', 'ViewAny:Order', 'View:Order', 'Create:Category', 'Update:Category', 'Create:Product', 'Update:Product', 'Adjust:ProductStock', 'Update:Order', 'View:BaristaBoard', 'Prepare:BaristaOrders', 'View:PickupBoard', 'Complete:PickupOrders');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $all = fn () => collect(staffMcpRequest($this, 'tools/list', ['per_page' => 50], $token)->assertOk()->json('result.tools'));
+    expect($all()->pluck('name')->all())->not->toContain('list_store_products');
+    config(['staff-mcp.store_enabled' => true]);
+    expect($all()->pluck('name')->all())->toContain('list_store_products', 'list_pickup_orders')->not->toContain('create_store_product');
+    config(['staff-mcp.management_enabled' => true]);
+    $tools = $all();
+    $names = $tools->pluck('name')->all();
+    expect($names)->toContain(
+        'list_store_categories', 'list_store_products', 'get_store_product', 'list_store_orders', 'get_store_order', 'get_store_sales_summary', 'list_barista_orders', 'list_pickup_orders',
+        'create_store_category', 'update_store_category', 'create_store_product', 'update_store_product', 'publish_store_product', 'create_store_product_option', 'update_store_product_option', 'set_store_default_option', 'adjust_store_stock', 'change_store_order_status', 'change_barista_order_status', 'complete_pickup_order'
+    );
+    expect($tools->firstWhere('name', 'adjust_store_stock')['annotations']['destructiveHint'])->toBeTrue();
+    expect($tools->firstWhere('name', 'get_store_product')['annotations']['readOnlyHint'])->toBeTrue();
+    $staff->revokePermissionTo('Adjust:ProductStock');
+    expect($all()->pluck('name')->all())->not->toContain('adjust_store_stock');
+});
+
+test('store MCP catalog publication, option ownership and audited stock use current domain safeguards', function (): void {
+    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true, 'audit.console' => true]);
+    $staff = staffMcpEmployee('ViewAny:Category', 'View:Product', 'ViewAny:Product', 'Create:Category', 'Update:Category', 'Create:Product', 'Update:Product', 'Adjust:ProductStock');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $viewer = staffMcpEmployee('View:Product');
+    $viewerToken = staffMcpTokens($this, $viewer)['access_token'];
+
+    $category = staffMcpCall($this, $token, 'create_store_category', ['slug' => 'mcp-coffee', 'name' => 'Coffee'])->assertJsonPath('result.structuredContent.slug', 'mcp-coffee')->json('result.structuredContent.id');
+    staffMcpCall($this, $token, 'update_store_category', ['category_id' => $category, 'is_active' => false])->assertJsonPath('result.structuredContent.is_active', false);
+    staffMcpCall($this, $token, 'list_store_categories', ['search' => 'Coffee'])->assertJsonPath('result.structuredContent.data.0.id', $category);
+    $product = staffMcpCall($this, $token, 'create_store_product', ['slug' => 'mcp-latte', 'name' => 'Latte', 'category_id' => $category, 'option_name' => 'Regular', 'sku' => 'MCP-LATTE', 'price_baisa' => 1500, 'tracks_inventory' => true])->assertJsonPath('result.structuredContent.status', 'draft')->json('result.structuredContent');
+    $optionId = $product['option_id'];
+    staffMcpCall($this, $token, 'publish_store_product', ['slug' => 'mcp-latte'])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'update_store_category', ['category_id' => $category, 'is_active' => true])->assertJsonPath('result.structuredContent.is_active', true);
+    staffMcpCall($this, $token, 'update_store_product', ['slug' => 'mcp-latte', 'description' => 'Coffee with milk'])->assertJsonPath('result.structuredContent.slug', 'mcp-latte');
+    staffMcpCall($this, $token, 'publish_store_product', ['slug' => 'mcp-latte'])->assertJsonPath('result.structuredContent.status', 'active');
+    staffMcpCall($this, $token, 'list_store_products', ['search' => 'Latte', 'status' => 'active'])->assertJsonPath('result.structuredContent.data.0.slug', 'mcp-latte');
+    $second = staffMcpCall($this, $token, 'create_store_product_option', ['slug' => 'mcp-latte', 'name' => 'Large', 'sku' => 'MCP-LATTE-L', 'price_baisa' => 2000])->assertJsonPath('result.structuredContent.price_baisa', 2000)->json('result.structuredContent.id');
+    staffMcpCall($this, $token, 'update_store_product_option', ['slug' => 'mcp-latte', 'option_id' => $second, 'member_price_baisa' => 2100])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'update_store_product_option', ['slug' => 'mcp-latte', 'option_id' => $second, 'price_baisa' => 2200, 'member_price_baisa' => 1900])->assertJsonPath('result.structuredContent.price_baisa', 2200);
+    $other = Product::factory()->create();
+    staffMcpCall($this, $token, 'update_store_product_option', ['slug' => $other->slug, 'option_id' => $second, 'price_baisa' => 1])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'set_store_default_option', ['slug' => 'mcp-latte', 'option_id' => $second])->assertJsonPath('result.structuredContent.is_default', true);
+    $stock = ['slug' => 'mcp-latte', 'option_id' => $optionId, 'expected_stock_on_hand' => 0, 'quantity_change' => 10, 'reason' => 'Fixture opening count'];
+    staffMcpCall($this, $token, 'adjust_store_stock', $stock)->assertJsonPath('result.structuredContent.stock_after', 10);
+    staffMcpCall($this, $token, 'adjust_store_stock', $stock)->assertJsonPath('result.isError', true);
+    app(ReserveInventory::class)->execute([$optionId => 6]);
+    staffMcpCall($this, $token, 'adjust_store_stock', [...$stock, 'expected_stock_on_hand' => 10, 'quantity_change' => -5])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'get_store_product', ['slug' => 'mcp-latte'])->assertJsonPath('result.structuredContent.options.0.stock_on_hand', 10)->assertJsonPath('result.structuredContent.options.0.available_quantity', 4);
+    expect(InventoryMovement::query()->where('product_option_id', $optionId)->count())->toBe(1);
+    expect(InventoryMovement::query()->where('product_option_id', $optionId)->value('actor_user_id'))->toBe($staff->id);
+    staffMcpRequest($this, 'tools/call', ['name' => 'adjust_store_stock', 'arguments' => [...$stock, 'expected_stock_on_hand' => 10]], $viewerToken)->assertBadRequest();
+});
+
+test('store MCP orders and sales use minimized data, current permissions and actual store state workflow', function (): void {
+    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true]);
+    Queue::fake();
+    $staff = staffMcpEmployee('ViewAny:Order', 'View:Order', 'Update:Order');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $reader = staffMcpEmployee('View:Product');
+    $readerToken = staffMcpTokens($this, $reader)['access_token'];
+
+    $order = Order::factory()->create(['status' => 'confirmed', 'payment_method' => 'thawani', 'paid_at' => '2027-01-01 08:00:00', 'total_baisa' => 1050, 'subtotal_baisa' => 1000, 'vat_baisa' => 50]);
+    $other = Order::factory()->create(['status' => 'pending_payment', 'payment_method' => 'thawani']);
+    OrderItem::factory()->for($order)->create(['product_name' => 'Coffee', 'quantity' => 2]);
+    staffMcpCall($this, $token, 'list_store_orders', ['status' => 'confirmed'])->assertJsonPath('result.structuredContent.data.0.reference', $order->reference);
+    staffMcpCall($this, $token, 'get_store_order', ['reference' => $order->reference])->assertJsonPath('result.structuredContent.items.0.product_name', 'Coffee')
+        ->assertJsonMissingPath('result.structuredContent.customer_phone')->assertJsonMissingPath('result.structuredContent.customer_email')->assertJsonMissingPath('result.structuredContent.payment_token');
+    staffMcpCall($this, $token, 'get_store_sales_summary', ['from' => '2027-01-01', 'to' => '2027-01-01'])->assertJsonPath('result.structuredContent.totals.0.gross_baisa', 1050);
+    staffMcpCall($this, $token, 'change_store_order_status', ['reference' => $order->reference, 'expected_status' => 'confirmed', 'status' => 'cancelled', 'note' => 'Paid order cannot be cancelled'])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'change_store_order_status', ['reference' => $other->reference, 'expected_status' => 'pending_payment', 'status' => 'confirmed'])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'change_store_order_status', ['reference' => $order->reference, 'expected_status' => 'confirmed', 'status' => 'preparing'])->assertJsonPath('result.structuredContent.status', 'preparing');
+    staffMcpCall($this, $token, 'change_store_order_status', ['reference' => $order->reference, 'expected_status' => 'confirmed', 'status' => 'ready_for_pickup'])->assertJsonPath('result.isError', true);
+    expect($order->refresh()->status->getValue())->toBe('preparing')->and((int) $order->statusHistory()->firstOrFail()->actor_user_id)->toBe($staff->id);
+    staffMcpCall($this, $readerToken, 'get_store_order', ['reference' => $order->reference])->assertJsonPath('result.isError', true);
+});
+
+test('store MCP requires explicit workspace board permissions even for panel administrators', function (): void {
+    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true]);
+    $staff = staffMcpEmployee();
+    $staff->assignRole(Role::findOrCreate('super_admin', 'web'));
+    $token = staffMcpTokens($this, $staff)['access_token'];
+
+    staffMcpCall($this, $token, 'list_store_products', [])->assertJsonPath('result.structuredContent.total', 0);
+    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'list_pickup_orders', [])->assertJsonPath('result.isError', true);
+
+    $staff->givePermissionTo(Permission::findOrCreate('View:BaristaBoard', 'web'));
+    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.structuredContent.total', 0);
+    staffMcpCall($this, $token, 'list_pickup_orders', [])->assertJsonPath('result.isError', true);
+    $staff->revokePermissionTo('View:BaristaBoard');
+    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.isError', true);
+});
+
+test('barista and pickup staff MCP tools respect existing workflow permissions and schedule', function (): void {
+    config(['staff-mcp.store_enabled' => true, 'staff-mcp.management_enabled' => true]);
+    Queue::fake();
+    $barista = staffMcpEmployee('View:Product', 'View:BaristaBoard', 'Prepare:BaristaOrders');
+    $baristaToken = staffMcpTokens($this, $barista)['access_token'];
+    $pickup = staffMcpEmployee('View:Product', 'View:PickupBoard', 'Complete:PickupOrders');
+    $pickupToken = staffMcpTokens($this, $pickup)['access_token'];
+    $order = Order::factory()->create(['status' => 'confirmed', 'payment_method' => 'thawani', 'paid_at' => now(), 'pickup_type' => 'scheduled', 'pickup_at' => now()->addHours(2)]);
+    staffMcpCall($this, $baristaToken, 'list_barista_orders', [])->assertJsonPath('result.structuredContent.data.0.reference', $order->reference)->assertJsonMissingPath('result.structuredContent.data.0.total_baisa');
+    staffMcpCall($this, $baristaToken, 'change_barista_order_status', ['reference' => $order->reference, 'expected_status' => 'confirmed', 'status' => 'accepted'])->assertJsonPath('result.structuredContent.status', 'accepted');
+    staffMcpCall($this, $baristaToken, 'change_barista_order_status', ['reference' => $order->reference, 'expected_status' => 'accepted', 'status' => 'preparing'])->assertJsonPath('result.isError', true);
+    $order->update(['pickup_at' => now()->addMinutes(15)]);
+    staffMcpCall($this, $baristaToken, 'change_barista_order_status', ['reference' => $order->reference, 'expected_status' => 'accepted', 'status' => 'preparing'])->assertJsonPath('result.structuredContent.status', 'preparing');
+    staffMcpCall($this, $baristaToken, 'change_barista_order_status', ['reference' => $order->reference, 'expected_status' => 'preparing', 'status' => 'ready_for_pickup'])->assertJsonPath('result.structuredContent.status', 'ready_for_pickup');
+    staffMcpCall($this, $pickupToken, 'list_pickup_orders', [])->assertJsonPath('result.structuredContent.data.0.reference', $order->reference);
+    staffMcpRequest($this, 'tools/call', ['name' => 'complete_pickup_order', 'arguments' => ['reference' => $order->reference, 'expected_status' => 'ready_for_pickup']], $baristaToken)->assertBadRequest();
+    staffMcpCall($this, $pickupToken, 'complete_pickup_order', ['reference' => $order->reference, 'expected_status' => 'ready_for_pickup'])->assertJsonPath('result.structuredContent.status', 'completed');
+    expect($order->refresh()->status->getValue())->toBe('completed');
 });
