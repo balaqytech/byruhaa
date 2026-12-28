@@ -1,0 +1,234 @@
+.quran-course {
+    --course-ink: #123329;
+    --course-muted: #49645b;
+    --course-green: #08764f;
+    --course-deep: #082b21;
+    --course-gold: #eed17a;
+    --course-paper: #fbf8ed;
+    --course-line: #d7e1d0;
+    color: var(--course-ink);
+    background: var(--course-paper);
+    font-family: var(--font-sans);
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+}
+.quran-course *, .quran-course *::before, .quran-course *::after { box-sizing: border-box; }
+.quran-course h1, .quran-course h2, .quran-course h3, .quran-course h4 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.35;
+    text-wrap: balance;
+    margin: 0;
+}
+.quran-course h1 { font-weight: 900; }
+.quran-course h2 { font-size: clamp(1.9rem, 4vw, 3.25rem); }
+.quran-course h3 { font-size: clamp(1.3rem, 2.2vw, 1.65rem); }
+.quran-course h4 { font-size: 1.32rem; }
+.quran-course p { line-height: 1.9; margin: .85rem 0; }
+.quran-course :focus-visible { outline: 3px solid #b88b1b; outline-offset: 4px; }
+.quran-course ::selection { color: #082b21; background: #f3d886; }
+.quran-course a { text-underline-offset: .25em; }
+.quran-course section[id] { scroll-margin-top: 2rem; }
+.quran-course img { display: block; max-width: 100%; }
+.quran-course .course-wrap { width: min(100% - 3rem, 1180px); margin-inline: auto; }
+.quran-course .course-band { padding-block: clamp(3.6rem, 7vw, 6.8rem); }
+.quran-course .course-note { font-size: .88rem; color: var(--course-muted); }
+.quran-course .course-visually-hidden {
+    position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+.quran-course .course-header { background: #fffdf5; border-block-end: 1px solid var(--course-line); }
+.quran-course .course-header-inner { display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 2rem; }
+.quran-course .course-brand { display: inline-flex; align-items: center; gap: .65rem; color: inherit; text-decoration: none; flex-shrink: 0; }
+.quran-course .course-brand img { inline-size: 46px; block-size: 46px; object-fit: contain; }
+.quran-course .course-brand span { font-family: var(--font-heading); font-weight: 700; font-size: 1.35rem; line-height: 1.2; }
+.quran-course .course-brand small { display: block; font-family: var(--font-sans); font-size: .7rem; margin-block-start: 3px; font-weight: 400; opacity: .8; }
+.quran-course .course-header nav { display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 3vw, 2rem); }
+.quran-course .course-header nav a, .quran-course .course-events-link { font-size: .88rem; font-weight: 700; color: var(--course-ink); text-decoration: none; }
+.quran-course .course-header nav a:hover, .quran-course .course-events-link:hover { color: var(--course-green); text-decoration: underline; }
+
+.quran-course .course-reel { background: var(--course-deep); color: var(--course-paper); padding-block: clamp(2.5rem, 6vw, 5rem); }
+.quran-course .course-reel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, .65fr); align-items: center; gap: clamp(2rem, 7vw, 6rem); }
+.quran-course .course-reel h1 { font-size: clamp(2.9rem, 6.1vw, 5.6rem); line-height: 1.16; }
+.quran-course .course-reel h1 > span { display: block; color: var(--course-gold); font-size: clamp(1.65rem, 3vw, 2.6rem); line-height: 1.4; margin-block-start: .55rem; }
+.quran-course .course-lede { font-size: clamp(1rem, 1.6vw, 1.26rem); max-width: 47ch; color: #e0e9da; margin-block: 1.5rem 1.8rem; }
+.quran-course .course-facts { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; padding-block: 1.15rem; border-block: 1px solid #ffffff24; margin-block-end: 1.8rem; }
+.quran-course .course-facts div { display: flex; flex-direction: column; gap: .15rem; min-inline-size: 0; }
+.quran-course .course-facts strong { font-size: clamp(1rem, 1.4vw, 1.2rem); color: #fff7de; }
+.quran-course .course-facts span { color: #b9d1c2; font-size: .82rem; }
+.quran-course .course-film { margin: 0 auto; width: min(100%, 332px); }
+.quran-course .course-film video { width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain; border-radius: 12px; background: #0b3327; box-shadow: 0 22px 70px #0005; }
+.quran-course .course-film figcaption { display: flex; flex-direction: column; margin-block-start: .9rem; color: #dce8dc; font-size: .9rem; }
+.quran-course .course-film figcaption strong { color: var(--course-paper); font-size: 1.06rem; }
+.quran-course .course-film figcaption a { color: var(--course-gold); text-decoration: underline; }
+.quran-course .course-reel .course-note, .quran-course .course-end .course-note { color: #bfd6c8; }
+.quran-course .course-cta { display: inline-flex; min-height: 62px; gap: .75rem; align-items: center; padding: .5rem 1.2rem .5rem .6rem; background: var(--course-gold); color: var(--course-deep); border-radius: 8px; font-weight: 700; text-decoration: none; font-size: .98rem; transition: background .18s ease, transform .18s ease; }
+.quran-course .course-cta:hover { transform: translateY(-2px); background: #f9dd86; }
+.quran-course .course-cta img { object-fit: contain; border-radius: 50%; width: 46px; height: 46px; flex: 0 0 auto; background: white; }
+.quran-course .course-cta span { line-height: 1.35; }
+.quran-course .course-cta small { display: block; font-size: .75rem; margin-block-start: .2rem; font-weight: 400; }
+.quran-course .course-cta-green { background: var(--course-green); color: white; }
+.quran-course .course-cta-green:hover { background: #075c40; }
+.quran-course .course-state { display: inline-block; font-size: .94rem; color: #e3ecd7; border: 1px solid #ffffff40; padding: .8rem 1rem; border-radius: 8px; }
+
+.quran-course .course-week { background: #f1f4e9; }
+.quran-course .course-week-grid { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.quran-course .course-week-grid > div:first-child p { max-width: 44ch; }
+.quran-course .course-sheet { min-width: 0; padding: clamp(.6rem, 2vw, 1.35rem); background: #fffdf6; border-radius: 14px; box-shadow: 0 12px 34px #14352912; }
+.quran-course .course-table-scroll { overflow-x: auto; scrollbar-color: #9eb7a6 #edf0e6; }
+.quran-course .course-sheet table { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 440px; table-layout: fixed; text-align: center; font-size: clamp(.72rem, 1.1vw, .85rem); }
+.quran-course .course-sheet :is(th, td) { padding: 2px; }
+.quran-course .course-sheet th { font-weight: 700; line-height: 1.25; color: #335147; }
+.quran-course .course-sheet th:first-child { width: 85px; text-align: right; }
+.quran-course .course-sheet button { font: inherit; display: block; width: 100%; min-height: 42px; background: #edf2e9; border-radius: 5px; border: 1px solid #d9e4d8; color: #426a56; cursor: pointer; }
+.quran-course .course-sheet button:hover { border-color: var(--course-green); }
+.quran-course .course-sheet button[data-course-slot="1"] { background: #0d724f; border-color: #0d724f; color: white; font-weight: 700; }
+.quran-course .course-sheet button[data-course-slot="2"] { background: #f3d47b; border-color: #f3d47b; color: #0b3327; font-weight: 700; }
+.quran-course .course-school, .quran-course .course-study { height: 36px; background: #e6e9e0; border-radius: 5px; color: #49645b; font-weight: 700; }
+.quran-course .course-study { background: #e4ecf0; color: #385868; }
+.quran-course .course-sheet-footer { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .35rem .25rem 0; flex-wrap: wrap; }
+.quran-course #course-week-tip { font-size: .82rem; color: var(--course-muted); flex: 1; min-width: 180px; }
+.quran-course .course-legend { display: flex; gap: 1rem; font-size: .78rem; }
+.quran-course .course-legend span { display: inline-flex; align-items: center; gap: .3rem; }
+.quran-course .course-legend span::before { content: ''; width: 12px; height: 12px; border-radius: 3px; display: block; background: #0d724f; }
+.quran-course .course-legend span:nth-child(2)::before { background: #f3d47b; }
+
+.quran-course .course-learn { background: #fffdf6; }
+.quran-course .course-learning-list { display: grid; margin-block-start: 2.2rem; border-block-start: 1px solid var(--course-line); }
+.quran-course .course-learning-list article { display: grid; grid-template-columns: 80px minmax(10rem, .8fr) minmax(0, 1.3fr); align-items: center; gap: clamp(1rem, 4vw, 3rem); padding-block: 1.5rem; border-block-end: 1px solid var(--course-line); }
+.quran-course .course-learning-list article img { width: 72px; height: 72px; }
+.quran-course .course-learning-list p { margin: 0; color: var(--course-muted); }
+.quran-course .course-who { background: #e9d494; }
+.quran-course .course-who-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(2rem, 7vw, 6rem); align-items: center; }
+.quran-course .course-grades { display: grid; grid-template-columns: auto 1fr; gap: 1.35rem; align-items: center; border-block-end: 1px solid #92753c60; padding-block: 1rem 1.5rem; }
+.quran-course .course-grades strong { font-family: var(--font-heading); line-height: 1.1; font-size: clamp(2.8rem, 4vw, 4.5rem); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--course-deep); }
+.quran-course .course-grades span { font-size: .98rem; }
+.quran-course .course-credentials { margin-block: 1rem; padding-inline-start: 1.3rem; list-style: disc; }
+.quran-course .course-credentials li { padding-block: .28rem; }
+.quran-course .course-text-link { display: inline-block; font-weight: 700; color: #096842; text-decoration: underline; min-height: 44px; margin-block-start: .65rem; padding-block: .65rem; }
+.quran-course .course-instructor { margin: 0; }
+.quran-course .course-instructor img { width: 100%; min-height: 310px; aspect-ratio: 4/5; object-fit: cover; object-position: center; border-radius: 12px; }
+.quran-course .course-instructor figcaption, .quran-course .course-booklet figcaption, .quran-course .course-also figcaption { font-size: .82rem; color: var(--course-muted); padding-block-start: .5rem; }
+
+.quran-course .course-how { background: #fffdf6; }
+.quran-course .course-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 3rem); margin-block-start: 2.3rem; padding: 0; list-style: none; }
+.quran-course .course-step-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: min(100%, 230px); border: 1px solid #d3e2d1; border-radius: 9px; background: #f2f6ed; padding: 12px; margin-block-end: 1.2rem; }
+.quran-course .course-step-grid span { aspect-ratio: 1; border-radius: 3px; background: #e0e8dd; }
+.quran-course .course-step-grid .memorize { background: var(--course-green); }
+.quran-course .course-step-grid .review { background: #eaca6c; }
+.quran-course .course-steps p { color: var(--course-muted); }
+.quran-course .course-place { position: relative; background: #14203f url('../images/quran-memorization-2027/camp-illustration.svg') center/cover no-repeat; color: #fff; }
+.quran-course .course-place::before { content: ''; position: absolute; inset: 0; background: #102b23aa; }
+.quran-course .course-place .course-wrap { position: relative; }
+.quran-course .course-place dl { margin-block-start: 1.8rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 880px; }
+.quran-course .course-place dl > div { padding: 1.5rem; background: #082b21ed; border-radius: 8px; }
+.quran-course .course-place dt { color: var(--course-gold); font-size: .85rem; }
+.quran-course .course-place dd { margin: .35rem 0 0; display: grid; gap: .25rem; }
+.quran-course .course-place dd strong { font-family: var(--font-heading); font-size: 1.45rem; }
+.quran-course .course-place dd span { font-size: .9rem; color: #dfebde; }
+.quran-course .course-why { background: #f1f4e9; }
+.quran-course .course-why-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: clamp(2rem, 8vw, 6rem); align-items: center; }
+.quran-course .course-why-list { margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.quran-course .course-why-list li { padding: .7rem 0; border-block-end: 1px solid var(--course-line); }
+.quran-course .course-why-list p { margin: .45rem 0 .5rem; color: var(--course-muted); }
+.quran-course .course-booklet { width: min(100%, 345px); margin: 0 auto; }
+.quran-course .course-booklet img { width: 100%; height: auto; }
+.quran-course .course-booklet figcaption { text-align: center; }
+
+.quran-course .course-register { background: #fffdf6; }
+.quran-course .course-register-grid { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.1fr); gap: clamp(2rem, 8vw, 6rem); align-items: center; }
+.quran-course .course-ticket { padding: 2rem; display: grid; justify-items: center; text-align: center; color: var(--course-paper); border-radius: 12px; background: var(--course-deep); box-shadow: 0 15px 40px #14352920; }
+.quran-course .course-ticket p { font-family: var(--font-heading); margin: 1rem 0 .25rem; font-size: 1.25rem; }
+.quran-course .course-ticket strong { font-family: var(--font-heading); color: var(--course-gold); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.35; }
+.quran-course .course-ticket span { color: #dae8db; }
+.quran-course .course-ticket-rule { border-block-end: 1px dashed #ffffff52; width: 100%; margin-block: 1.5rem 1.1rem; }
+.quran-course .course-ticket small { color: #f2d57f; font-size: .95rem; }
+
+.quran-course .course-extras { background: #edf3e8; }
+.quran-course .course-extras-intro { max-width: 72ch; margin-block-end: 2.4rem; color: var(--course-muted); }
+.quran-course .course-wallet { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; padding-block-end: 3rem; border-block-end: 1px solid var(--course-line); }
+.quran-course .course-coffee-photo { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; }
+.quran-course .course-coffee-logo { width: 105px; height: auto; object-fit: contain; margin-block-end: .8rem; }
+.quran-course .course-wallet ol, .quran-course .course-trip ol { list-style: decimal; padding-inline-start: 1.4rem; margin-block: 1rem; }
+.quran-course .course-wallet li, .quran-course .course-trip li { padding-block: .15rem; }
+.quran-course .course-extra-title { margin-block: 2.7rem 1.5rem; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.quran-course .course-extra-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.35rem; }
+.quran-course .course-extra-list article { background: #fffdf6; overflow: hidden; border-radius: 12px; }
+.quran-course .course-extra-list article img { display: block; width: 100%; aspect-ratio: 320/190; height: auto; object-fit: cover; background: #e9d494; }
+.quran-course .course-extra-list article:nth-child(1) img { background: #ff9a4d; }
+.quran-course .course-extra-list article:nth-child(2) img { background: #ffc928; }
+.quran-course .course-extra-list article > div { padding: 1.25rem; }
+.quran-course .course-extra-list article p { color: var(--course-muted); }
+.quran-course .course-extra-list article span { font-size: .8rem; color: #5c725e; }
+.quran-course .course-trip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; background: #fffdf6; overflow: hidden; border-radius: 12px; margin-block-start: 1.5rem; }
+.quran-course .course-trip img { width: 100%; height: 100%; min-height: 310px; object-fit: cover; }
+.quran-course .course-trip > div { padding: clamp(1.4rem, 4vw, 3rem); }
+.quran-course .course-also { display: grid; grid-template-columns: .65fr 1fr; gap: clamp(1rem, 5vw, 4rem); align-items: center; padding-block-start: 3rem; margin-block-start: 2.5rem; border-block-start: 1px solid var(--course-line); }
+.quran-course .course-also figure { margin: 0; }
+.quran-course .course-also img { width: 100%; height: auto; border-radius: 10px; aspect-ratio: 16/9; object-fit: cover; }
+
+.quran-course .course-end { text-align: center; background: var(--course-deep); color: var(--course-paper); }
+.quran-course .course-end h2 { max-width: 22ch; margin-inline: auto; color: var(--course-gold); }
+.quran-course .course-end p { color: #e0e7d7; margin-block: 1.3rem; }
+.quran-course .course-end .course-cta { margin-block-start: .5rem; }
+.quran-course .course-footer { background: #fffdf6; border-block-start: 1px solid var(--course-line); padding: 1.6rem 0 5rem; }
+.quran-course .course-footer .course-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.quran-course .course-footer .course-wrap > a:last-child { color: var(--course-green); font-size: .9rem; }
+.quran-course .course-sticky-interest { position: fixed; z-index: 49; inset-inline-start: 1rem; inset-block-end: 1rem; display: flex; align-items: center; gap: 1rem; padding: .55rem .8rem; background: #fffdf6; border-radius: 10px; box-shadow: 0 10px 40px #14352925; }
+.quran-course .course-sticky-interest[hidden] { display: none; }
+.quran-course .course-sticky-interest > span { display: grid; line-height: 1.45; color: var(--course-deep); font-size: .9rem; }
+.quran-course .course-sticky-interest small { color: var(--course-muted); font-size: .75rem; }
+.quran-course .course-sticky-interest .course-cta { min-height: 46px; padding: .3rem .65rem; gap: .45rem; font-size: .85rem; white-space: nowrap; }
+.quran-course .course-sticky-interest .course-cta img { width: 34px; height: 34px; }
+.quran-course [data-whatsapp-floating-button] { inset-block-end: 1rem; }
+
+@media (max-width: 850px) {
+    .quran-course .course-reel-grid { gap: 2rem; grid-template-columns: 1fr minmax(0, .65fr); }
+    .quran-course .course-facts { grid-template-columns: 1fr; gap: .8rem; }
+    .quran-course .course-week-grid, .quran-course .course-register-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .quran-course .course-ticket { max-width: 440px; width: 100%; }
+    .quran-course .course-extra-list { gap: .9rem; }
+}
+@media (max-width: 640px) {
+    .quran-course .course-wrap { width: calc(100% - 2rem); }
+    .quran-course .course-header-inner { flex-wrap: wrap; gap: .8rem; min-height: 68px; padding-block: .6rem; }
+    .quran-course .course-header nav { order: 3; justify-content: flex-start; flex-basis: 100%; overflow-x: auto; padding-block: .35rem; white-space: nowrap; }
+    .quran-course .course-header nav a { font-size: .83rem; }
+    .quran-course .course-reel-grid { grid-template-columns: 1fr; }
+    .quran-course .course-reel h1 { font-size: clamp(2.65rem, 9vw, 3.8rem); }
+    .quran-course .course-facts { grid-template-columns: 1fr; }
+    .quran-course .course-film { width: min(100%, 300px); }
+    .quran-course .course-cta { max-width: 100%; }
+    .quran-course .course-learning-list article { grid-template-columns: 57px 1fr; gap: .7rem 1.1rem; }
+    .quran-course .course-learning-list article img { grid-row: span 2; width: 54px; height: 54px; }
+    .quran-course .course-learning-list article p { grid-column: 2; }
+    .quran-course .course-who-grid, .quran-course .course-why-grid, .quran-course .course-place dl,
+    .quran-course .course-wallet, .quran-course .course-trip, .quran-course .course-also { grid-template-columns: 1fr; gap: 1.5rem; }
+    .quran-course .course-grades { grid-template-columns: 1fr; gap: .4rem; }
+    .quran-course .course-instructor img { aspect-ratio: 4/5; min-height: 0; }
+    .quran-course .course-steps { grid-template-columns: 1fr; gap: 1.5rem; }
+    .quran-course .course-steps li { display: grid; grid-template-columns: minmax(90px, .6fr) 1fr; align-items: start; gap: .5rem 1rem; }
+    .quran-course .course-step-grid { margin: 0; grid-row: span 2; padding: 7px; gap: 3px; }
+    .quran-course .course-steps p { margin: 0; grid-column: 2; }
+    .quran-course .course-extra-list { grid-template-columns: 1fr; gap: 1rem; }
+    .quran-course .course-extra-list article { display: grid; grid-template-columns: minmax(92px, .6fr) 1fr; align-items: center; }
+    .quran-course .course-extra-list article img { height: 100%; min-height: 145px; }
+    .quran-course .course-extra-list article > div { padding: .85rem; }
+    .quran-course .course-extra-list article h4 { font-size: 1.05rem; }
+    .quran-course .course-extra-list article p { font-size: .87rem; margin-block: .3rem; line-height: 1.65; }
+    .quran-course .course-trip img { height: auto; min-height: 0; aspect-ratio: 16/9; }
+    .quran-course .course-sticky-interest { inset-inline: .5rem; inset-block-end: .5rem; justify-content: space-between; gap: .5rem; padding: .4rem .65rem; }
+    .quran-course .course-sticky-interest > span { font-size: .8rem; }
+    .quran-course .course-sticky-interest .course-cta { font-size: .8rem; }
+    .quran-course:has([data-course-sticky]) [data-whatsapp-floating-button] { display: none; }
+    .quran-course .course-sheet table { min-width: 0; font-size: .70rem; border-spacing: 2px; }
+    .quran-course .course-sheet th:first-child { width: 64px; }
+    .quran-course .course-sheet :is(th, td) { padding: 1px; }
+    .quran-course .course-sheet button { min-height: 44px; }
+    .quran-course .course-sheet th { overflow-wrap: anywhere; }
+    .quran-course .course-footer { padding-block-end: 7.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .quran-course *, .quran-course *::before, .quran-course *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
