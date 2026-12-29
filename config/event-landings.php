@@ -16,6 +16,10 @@ return [
             'label' => 'admin.event_landing_pages.umrah_2026_v1',
             'view' => 'pages.public.site.events.landings.umrah-2026',
         ],
+        'quran-memorization-2027' => [
+            'label' => 'كيف أحفظ القرآن؟',
+            'view' => 'pages.public.site.events.landings.quran-memorization-2027',
+        ],
         'rabbaniyeen-v1' => [
             'label' => 'admin.event_landing_pages.rabbaniyeen_v1',
             'view' => 'pages.public.site.events.landings.rabbaniyeen-v1',
