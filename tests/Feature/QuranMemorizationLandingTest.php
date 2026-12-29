@@ -10,7 +10,7 @@ function quranLandingEvent(): Event
 
 test('the Quran course presents the original concise interest landing without private details', function (): void {
     $event = quranLandingEvent();
-    $message = 'https://wa.me/'.config('coffee.whatsapp_number').'?text='.rawurlencode('السلام عليكم يا سلمة، أودّ أن أسجّل اهتمامي بدورة «كيف أحفظ القرآن؟» لابني.');
+    $message = 'https://wa.me/'.config('coffee.whatsapp_number').'?text='.rawurlencode('السلام عليكم. أريد أن أسجل اهتمامي بدورة «كيف أحفظ القرآن؟» لابني.');
 
     $response = $this->get(route('events.show', $event))
         ->assertOk()
@@ -29,6 +29,9 @@ test('the Quran course presents the original concise interest landing without pr
             'أن يحمل ابنك كتاب الله: حلمٌ يبدأ بخطة.',
         ], false)
         ->assertSee('الأربعاء ٦ يناير ٢٠٢٧م')
+        ->assertSee('من التاسعة ضحى إلى الواحدة ظهرًا')
+        ->assertSee('أول ٤٠ مسجّلًا عند فتح التسجيل لهم الأولوية في طرح الأسئلة')
+        ->assertDontSee('بعد صلاة العصر')
         ->assertSee('الصفوف من السابع إلى الثاني عشر')
         ->assertSee('الذكور فقط')
         ->assertSee('إبداء الاهتمام لا يعني حجز المقعد')
@@ -61,6 +64,19 @@ test('the Quran course presents the original concise interest landing without pr
         $response->assertSee(asset($media.$filename), false);
     }
     $this->assertFileExists(public_path($media.'camp-illustration.svg'));
+
+    foreach ([
+        'السلام عليكم. شاهدت مقطع دورة «كيف أحفظ القرآن؟»، وأريد أن أعرف تفاصيلها.',
+        'السلام عليكم. أريد أن أعرف المدرب الذي يقدم دورة «كيف أحفظ القرآن؟».',
+        'السلام عليكم. أريد أن أعرف كتيب الدورة، وكيف يضع ابني خطته.',
+        'السلام عليكم. عندي سؤال عن دورة «كيف أحفظ القرآن؟».',
+        'السلام عليكم. أريد أن أعرف موعد دورة «كيف أحفظ القرآن؟» ومكانها.',
+        'السلام عليكم. اطلعت على رسوم الدورة، وأريد أن أسجل اهتمامي بها لابني.',
+        'السلام عليكم. قرأت صفحة الدورة كاملة، وأريد أن أسجل اهتمامي بها لابني.',
+        'السلام عليكم. سجل اهتمامي بدورة «كيف أحفظ القرآن؟».',
+    ] as $text) {
+        $response->assertSee('href="https://wa.me/'.config('coffee.whatsapp_number').'?text='.rawurlencode($text).'"', false);
+    }
 
     // Every retained content section contains a section-context WhatsApp interest action.
     preg_match_all('/<section\b[^>]*>(.*?)<\/section>/s', $response->getContent(), $sections);
@@ -99,7 +115,7 @@ test('the Quran course hides interest submissions outside the interest-only stag
         ->assertSee('اسأل سلمة عن الدورة')
         ->assertDontSee('data-course-interest', false)
         ->assertDontSee('data-course-sticky', false)
-        ->assertDontSee(rawurlencode('أودّ أن أسجّل اهتمامي'), false)
+        ->assertDontSee(rawurlencode('أريد أن أسجل اهتمامي'), false)
         ->assertDontSee(route('customer.events.show', $event), false);
 })->with([EventEnrollmentStatus::BookingClosed, EventEnrollmentStatus::BookingOpen]);
 

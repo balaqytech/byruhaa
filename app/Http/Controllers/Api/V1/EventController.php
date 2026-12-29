@@ -39,7 +39,9 @@ class EventController extends Controller
                     ], 'seat_count')
                     ->orderBy('position'),
             ])
+            ->orderByDesc('priority')
             ->orderBy('starts_at')
+            ->orderBy('id')
             ->paginate($this->perPage($request));
 
         return EventResource::collection($events);

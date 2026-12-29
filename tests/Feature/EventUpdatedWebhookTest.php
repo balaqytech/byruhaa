@@ -96,3 +96,20 @@ test('creating, moving and bulk deleting an event discount notify affected event
     expect($discount->fresh())->toBeNull()
         ->and(WebhookDelivery::query()->where('event', 'event.updated')->latest('id')->firstOrFail()->payload['data']['event']['discounts'])->toBe([]);
 });
+
+test('staff marketing priority changes are validated and delivered as event updates', function (): void {
+    $event = Event::factory()->create();
+    $page = Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()]);
+
+    $page->fillForm(['priority' => -1])->call('save', false)->assertHasFormErrors(['priority']);
+    expect($event->refresh()->priority)->toBe(0);
+
+    $page->fillForm(['priority' => 250])->call('save', false)->assertHasNoFormErrors();
+    $delivery = WebhookDelivery::query()->where('event', 'event.updated')->sole();
+    expect($event->refresh()->priority)->toBe(250)
+        ->and($delivery->payload['data']['changed_fields'])->toBe(['priority'])
+        ->and($delivery->payload['data']['event']['priority'])->toBe(250);
+
+    $page->call('save', false)->assertHasNoFormErrors();
+    expect(WebhookDelivery::query()->where('event', 'event.updated')->count())->toBe(1);
+});

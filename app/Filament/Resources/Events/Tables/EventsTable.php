@@ -33,6 +33,7 @@ class EventsTable
                     ->badge()
                     ->sortable(),
                 TextColumn::make('enrollment_status')->label('حالة التسجيل')->badge()->sortable(),
+                TextColumn::make('priority')->label('أولوية التسويق')->sortable(),
                 TextColumn::make('seat_capacity')
                     ->label(__('admin.fields.seats'))
                     ->sortable(),

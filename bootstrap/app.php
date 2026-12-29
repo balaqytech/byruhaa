@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['credential']);
         $exceptions->render(function (HttpExceptionInterface $exception, Request $request): ?JsonResponse {
             if (! $request->is('api/v1/integrations/uchat', 'api/v1/integrations/uchat/*')) {
                 return null;

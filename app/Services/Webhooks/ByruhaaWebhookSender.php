@@ -440,6 +440,7 @@ class ByruhaaWebhookSender
                     'id' => $event->id, 'name' => $event->name, 'slug' => $event->slug,
                     'status' => $event->status->value, 'enrollment_status' => $event->enrollment_status->value,
                     'starts_at' => $event->starts_at?->toJSON(), 'ends_at' => $event->ends_at?->toJSON(),
+                    'priority' => $event->priority,
                     'seat_capacity' => $event->seat_capacity, 'remaining_seats' => $event->remainingSeats(),
                     'price_baisa' => $event->price_baisa, 'currency' => $event->currency,
                     'price_tiers' => $event->priceTiers->map(fn (EventPriceTier $tier): array => $tier->only([

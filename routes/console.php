@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Identity\Mcp\StaffMcpClient;
+use App\Modules\Identity\Models\CustomerMagicLink;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -59,3 +60,5 @@ Schedule::command('app:expire-store-orders')
     ->withoutOverlapping();
 
 Schedule::command('uchat:webhooks:dispatch-pending')->everyMinute()->withoutOverlapping();
+
+Schedule::command('model:prune', ['--model' => [CustomerMagicLink::class]])->daily()->withoutOverlapping();

@@ -7,6 +7,7 @@ use App\Http\Controllers\Store\OrderController;
 use App\Http\Controllers\Store\PaymentController;
 use App\Http\Controllers\Store\TrackOrderController;
 use App\Http\Controllers\ThawaniPaymentReturnController;
+use App\Modules\Identity\Http\Controllers\CustomerMagicLinkController;
 use App\Modules\Identity\Http\Controllers\PrintMinorPosCardController;
 use App\Modules\Identity\Http\Controllers\ShowMinorAvatarController;
 use App\Modules\Store\Http\Controllers\OrderCreditNoteController;
@@ -23,6 +24,13 @@ Route::post('coffee-waitlist', CoffeeWaitlistController::class)
 Route::middleware('signed')->group(function () {
     Route::get('payments/thawani/{payment}/success', [ThawaniPaymentReturnController::class, 'success'])->name('payments.thawani.success');
     Route::get('payments/thawani/{payment}/cancel', [ThawaniPaymentReturnController::class, 'cancel'])->name('payments.thawani.cancel');
+});
+
+Route::prefix('customer/magic-link')->name('customer.magic-link.')->group(function (): void {
+    Route::get('/', [CustomerMagicLinkController::class, 'showRequest'])->name('request');
+    Route::post('/request', [CustomerMagicLinkController::class, 'requestLink'])->middleware('throttle:30,1,magic-request:')->name('send');
+    Route::get('/confirm', [CustomerMagicLinkController::class, 'showConfirm'])->name('confirm');
+    Route::post('/confirm', [CustomerMagicLinkController::class, 'confirm'])->middleware('throttle:30,1,magic-confirm:')->name('redeem');
 });
 
 require __DIR__.'/customer.php';

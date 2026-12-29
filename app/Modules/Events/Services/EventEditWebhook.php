@@ -76,7 +76,7 @@ final class EventEditWebhook
         // Compare persisted fields; ignore timestamps and implicit model dirtiness.
         $base = Arr::only($event->getRawOriginal(), [
             'name', 'slug', 'status', 'enrollment_status', 'starts_at', 'ends_at',
-            'seat_capacity', 'price_baisa', 'currency',
+            'seat_capacity', 'price_baisa', 'currency', 'priority',
         ]);
 
         return [

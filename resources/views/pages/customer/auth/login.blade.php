@@ -6,6 +6,11 @@
             <div class="flex flex-col gap-6">
         <x-auth-header :title="__('ui.auth.login_title')" :description="__('ui.auth.login_description')" />
 
+        @if (config('byruhaa.customer_magic_links.enabled'))
+            <a href="{{ route('customer.magic-link.request') }}" class="block rounded-md bg-emerald-700 px-4 py-3 text-center font-semibold text-white">الدخول وإنشاء الحساب عبر واتساب دون كلمة مرور</a>
+            <p class="text-center text-sm text-zinc-600 dark:text-zinc-400">أو استخدم الطريقة التقليدية أدناه.</p>
+        @endif
+
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
