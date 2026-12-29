@@ -43,6 +43,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property array<int, array<string, mixed>>|null $participant_extra_fields
  * @property string|null $location
  * @property string|null $schedule_text
+ * @property Carbon|null $event_date
  * @property Carbon|null $starts_at
  * @property Carbon|null $ends_at
  * @property int $minimum_age
@@ -53,7 +54,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property-read Money $price
  * @property-read Collection<int, Discount> $availableDiscounts
  */
-#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'participant_extra_fields', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade', 'interest_extra_fields', 'location', 'schedule_text', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
+#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'participant_extra_fields', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade', 'interest_extra_fields', 'location', 'schedule_text', 'event_date', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
 class Event extends Model implements AuditableContract
 {
     /** @use HasFactory<EventFactory> */
@@ -77,6 +78,7 @@ class Event extends Model implements AuditableContract
         'excerpt',
         'location',
         'schedule_text',
+        'event_date',
         'starts_at',
         'ends_at',
         'minimum_age',
@@ -273,6 +275,7 @@ class Event extends Model implements AuditableContract
             'interest_maximum_grade' => 'integer',
             'interest_extra_fields' => 'array',
             'card_topics' => 'array',
+            'event_date' => 'date',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'minimum_age' => 'integer',
