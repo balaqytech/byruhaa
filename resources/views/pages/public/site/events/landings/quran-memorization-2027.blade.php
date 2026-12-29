@@ -12,10 +12,19 @@
     $feeCurrency = $event->currency === 'OMR' ? 'ريال عُماني' : $event->currency;
     $priceText = $feeAmount.' '.($event->currency === 'OMR' ? 'ر.ع.' : $event->currency);
     $salma = 'https://wa.me/'.config('coffee.whatsapp_number').'?text=';
-    $interestMessage = 'السلام عليكم يا سلمة، أودّ أن أسجّل اهتمامي بدورة «كيف أحفظ القرآن؟» لابني.';
-    $inquiryMessage = 'السلام عليكم يا سلمة، أودّ أن أسأل عن دورة «كيف أحفظ القرآن؟» لابني.';
+    $inquiryMessage = 'السلام عليكم. عندي سؤال عن دورة «كيف أحفظ القرآن؟».';
+    $interestMessages = [
+        'video' => 'السلام عليكم. شاهدت مقطع دورة «كيف أحفظ القرآن؟»، وأريد أن أعرف تفاصيلها.',
+        'hero' => 'السلام عليكم. أريد أن أسجل اهتمامي بدورة «كيف أحفظ القرآن؟» لابني.',
+        'why' => 'السلام عليكم. أريد أن أعرف كتيب الدورة، وكيف يضع ابني خطته.',
+        'who' => 'السلام عليكم. أريد أن أعرف المدرب الذي يقدم دورة «كيف أحفظ القرآن؟».',
+        'place' => 'السلام عليكم. أريد أن أعرف موعد دورة «كيف أحفظ القرآن؟» ومكانها.',
+        'fee' => 'السلام عليكم. اطلعت على رسوم الدورة، وأريد أن أسجل اهتمامي بها لابني.',
+        'end' => 'السلام عليكم. قرأت صفحة الدورة كاملة، وأريد أن أسجل اهتمامي بها لابني.',
+        'sticky' => 'السلام عليكم. سجل اهتمامي بدورة «كيف أحفظ القرآن؟».',
+    ];
     $askUrl = $salma.rawurlencode($inquiryMessage);
-    $ctaUrl = fn (string $context): string => $salma.rawurlencode(($interestOpen ? $interestMessage : $inquiryMessage).($context === '' ? '' : ' '.$context));
+    $ctaUrl = fn (string $context): string => $salma.rawurlencode($interestOpen ? $interestMessages[$context] : $inquiryMessage);
     $floatingWhatsappUrl = $askUrl;
     $days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
     $rows = [
@@ -29,7 +38,7 @@
 @endphp
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('css/quran-memorization-2027.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/quran-memorization-2027.css').'?v=1.16.4' }}">
 @endpush
 
 @section('content')
@@ -47,7 +56,7 @@
                 <div class="course-reel-text">
                     <h2>الدورة كلها في ثلث دقيقة</h2>
                     <p>شاهد الفيديو، ثم اسأل سلمة عمّا تشاء، فيجيبك{{ $interestOpen ? ' ويسجّل اهتمامك' : '' }}.</p>
-                    <x-quran-course-cta :url="$ctaUrl('شاهدت فيديو الدورة.')" :interest-open="$interestOpen" />
+                    <x-quran-course-cta :url="$ctaUrl('video')" :interest-open="$interestOpen" />
                 </div>
             </div>
         </section>
@@ -58,7 +67,7 @@
                     <div>
                         <h1 id="course-title">كيف أحفظ القرآن؟ <span>خطة عملية سهلة ومجربة</span></h1>
                         <p class="course-sub">يخرج ابنك من هذه الدورة بخطةٍ للحفظ صمّمها بنفسه، تراعي مدرسته ومذاكرته، وتجعل للمراجعة نصيبها من كل أسبوع.</p>
-                        <x-quran-course-cta :url="$ctaUrl('')" :interest-open="$interestOpen" />
+                        <x-quran-course-cta :url="$ctaUrl('hero')" :interest-open="$interestOpen" />
                         @if ($interestOpen)
                             <p class="course-guard">سلمة مساعد بيرحاء الذكي في واتساب، ويسجّل الأبناءَ أولياءُ أمورهم.</p>
                             <p class="course-guard">إبداء الاهتمام فقط؛ دون عقد أو التزام أو دفع.</p>
@@ -115,7 +124,7 @@
             @endforeach
             <div class="course-band course-learning-action">
                 <div class="course-in">
-                    <x-quran-course-cta :url="$ctaUrl('أودّ أن أعرف المزيد عن خطة الحفظ والتثبيت.')" :interest-open="$interestOpen" />
+                    <x-quran-course-cta :url="$ctaUrl('why')" :interest-open="$interestOpen" />
                 </div>
             </div>
         </section>
@@ -127,7 +136,7 @@
                 <p class="course-class">طلاب الصفوف من السابع إلى الثاني عشر، الذكور فقط (المرحلة الذهبية لبناء العادات).</p>
                 <h3>عبدالله بن عامر العيسري (أبو بلج)</h3>
                 <p class="course-class">يكتب ويحاضر في حفظ القرآن وتحفيظه منذ رمضان ١٤٢٩هـ.</p>
-                <x-quran-course-cta :url="$ctaUrl('أودّ أن أعرف المزيد عن الفئة والمدرّب أبي بلج.')" :interest-open="$interestOpen" tone="dark" />
+                <x-quran-course-cta :url="$ctaUrl('who')" :interest-open="$interestOpen" tone="dark" />
             </div>
             <img src="{{ asset($media.'instructor.webp') }}" alt="أبو بلج، مقدم الدورة، يقرأ من المصحف" loading="lazy">
         </section>
@@ -139,7 +148,7 @@
                     <div><dt>الموقع</dt><dd><strong>{{ $event->location ?: 'مخيم بيرحاء، إبراء' }}</strong>بيئة شبابية ملهمة ومحفزة</dd></div>
                     <div><dt>التاريخ والوقت</dt><dd><strong>{{ $scheduleText }}</strong></dd></div>
                 </dl>
-                <x-quran-course-cta :url="$ctaUrl('أودّ أن أعرف المزيد عن موعد الدورة ومكانها.')" :interest-open="$interestOpen" />
+                <x-quran-course-cta :url="$ctaUrl('place')" :interest-open="$interestOpen" />
             </div>
         </section>
 
@@ -163,11 +172,12 @@
                     @if ($interestOpen)
                         <p>الباب الآن مفتوحٌ لتسجيل الاهتمام، وليس فيه عقدٌ ولا التزامٌ ولا دفع.</p>
                         <p>إنما نسجّل اسمك لتكون لك أولوية التسجيل حين يُفتح بابه.</p>
+                        <p>أول ٤٠ مسجّلًا عند فتح التسجيل لهم الأولوية في طرح الأسئلة في ختام الدورة.</p>
                         <p class="course-registration-note">إبداء الاهتمام لا يعني حجز المقعد. {{ $event->price_baisa > 0 ? 'رسوم الدورة معتمدة، ولا تُدفع إلا عند فتح التسجيل الفعلي.' : 'تُعلن الرسوم بعد اعتمادها.' }}</p>
                     @else
                         <p role="status">استقبال الاهتمام غير متاح حاليًا. اسأل سلمة عن المستجدّات.</p>
                     @endif
-                    <x-quran-course-cta :url="$ctaUrl('أودّ أن أعرف المزيد عن رسوم الدورة والتسجيل.')" :interest-open="$interestOpen" tone="dark" />
+                    <x-quran-course-cta :url="$ctaUrl('fee')" :interest-open="$interestOpen" tone="dark" />
                 </div>
             </div>
         </section>
@@ -176,7 +186,7 @@
             <div class="course-in">
                 <h2 id="course-end-title">أن يحمل ابنك كتاب الله: حلمٌ يبدأ بخطة.</h2>
                 <p>دعه يضعها بيده، وكن أنت أول من يسأله عنها.</p>
-                <x-quran-course-cta :url="$ctaUrl('')" :interest-open="$interestOpen" />
+                <x-quran-course-cta :url="$ctaUrl('end')" :interest-open="$interestOpen" />
                 @if ($interestOpen)
                     <p class="course-guard">إبداء الاهتمام من وليّ الأمر، عبر واتساب.</p>
                 @endif
@@ -197,11 +207,11 @@
     @if ($interestOpen)
         <aside class="course-sticky-interest" data-course-sticky hidden aria-label="إبداء الاهتمام">
             <span><small>رسوم الاشتراك</small><strong>{{ $event->price_baisa > 0 ? $priceText : 'تُحدّد لاحقًا' }}</strong><small>لا دفع الآن</small></span>
-            <x-quran-course-cta :url="$ctaUrl('')" :interest-open="true" compact />
+            <x-quran-course-cta :url="$ctaUrl('sticky')" :interest-open="true" compact />
         </aside>
     @endif
 @endsection
 
 @push('scripts')
-    <script defer src="{{ asset('js/quran-memorization-2027.js') }}"></script>
+    <script defer src="{{ asset('js/quran-memorization-2027.js').'?v=1.16.4' }}"></script>
 @endpush

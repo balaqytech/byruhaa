@@ -72,6 +72,14 @@ class EventForm
                                 ->disabled(fn (?Event $record): bool => $record?->status === EventStatus::Cancelled)
                                 ->options(EventEnrollmentStatus::class)
                                 ->default(EventEnrollmentStatus::BookingOpen->value),
+                            TextInput::make('priority')
+                                ->label('أولوية التسويق')
+                                ->helperText('كلما ارتفع الرقم زادت الأولوية لدى سلمة. القيمة الافتراضية 0.')
+                                ->required()
+                                ->integer()
+                                ->minValue(0)
+                                ->maxValue(1000)
+                                ->default(0),
                             Select::make('booking_approval_mode')
                                 ->label('اعتماد الحجوزات')
                                 ->placeholder('حسب إعداد الموقع')

@@ -37,6 +37,14 @@ new #[Title('إعدادات الأمان')] class extends Component {
     <flux:heading class="sr-only">{{ __('ui.security.settings') }}</flux:heading>
 
     <x-pages::customer.settings.layout :heading="__('ui.security.heading')" :subheading="__('ui.security.subheading')">
+        @if (config('byruhaa.customer_magic_links.enabled'))
+            <div class="my-6 space-y-3">
+                <flux:heading>الدخول عبر واتساب</flux:heading>
+                <flux:text>{{ auth('customer')->user()?->hasVerifiedPhone() ? 'رقم واتساب موثّق. يمكنك طلب رابط دخول دون كلمة مرور.' : 'رقم الهاتف غير موثّق بعد. اطلب رابطًا واضغط تأكيد المتابعة من هذا المتصفح لتوثيقه.' }}</flux:text>
+                <flux:link :href="route('customer.magic-link.request')">طلب رابط واتساب</flux:link>
+            </div>
+        @endif
+        @if (! auth('customer')->user()?->passwordless_only)
         <form wire:submit="updatePassword" class="my-6 w-full space-y-6">
             <flux:input wire:model="current_password" :label="__('ui.fields.current_password')" type="password" required autocomplete="current-password" viewable />
             <flux:input wire:model="password" :label="__('ui.fields.new_password')" type="password" required autocomplete="new-password" viewable />
@@ -46,5 +54,8 @@ new #[Title('إعدادات الأمان')] class extends Component {
                 {{ __('ui.actions.save_password') }}
             </flux:button>
         </form>
+        @else
+            <flux:text>تستخدم روابط واتساب لتأمين حسابك دون كلمة مرور.</flux:text>
+        @endif
     </x-pages::customer.settings.layout>
 </section>

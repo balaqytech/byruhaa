@@ -17,6 +17,7 @@ use App\Modules\Identity\Http\Controllers\UchatAccountController;
 use App\Modules\Identity\Http\Controllers\UchatCustomerController;
 use App\Modules\Identity\Http\Controllers\UchatDeletionRequestController;
 use App\Modules\Identity\Http\Controllers\UchatFamilyMemberController;
+use App\Modules\Identity\Http\Controllers\UchatMagicLinkController;
 use App\Modules\Store\Http\Controllers\UchatStoreController;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +50,7 @@ Route::prefix('v1')
             ->name('integrations.uchat.')
             ->group(function (): void {
                 Route::get('account', [UchatCustomerController::class, 'show'])->name('account.show');
+                Route::post('account/magic-link', [UchatMagicLinkController::class, 'store'])->name('account.magic-link');
                 Route::post('account', [UchatCustomerController::class, 'store'])->middleware('throttle:10,1')->name('account.store');
                 Route::patch('account', [UchatCustomerController::class, 'update'])->name('account.update');
                 Route::get('account/deletion-requests', [UchatDeletionRequestController::class, 'index'])->name('account.deletion-requests.index');

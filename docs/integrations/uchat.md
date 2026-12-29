@@ -1,6 +1,6 @@
 # دليل تكامل UChat — Events وCustomers وStore
 
-تحديث: 29 أكتوبر 2026. هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
+تحديث: 29 ديسمبر 2026 (إصدار 1.16.4). هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
 
 ## 1. بدء الربط
 
@@ -16,7 +16,7 @@ Accept-Language: ar
 
 رقم `X-WhatsApp-Phone` هو هوية صاحب المحادثة الموثوقة من UChat. يطبّعه التطبيق عبر `CustomerIdentityResolver`؛ الرقم المحلي `91234567` يصبح `+96891234567`. لا ترسلوا `customer_id` أو`phone_number` لاختيار حساب آخر. الـHeader لا يغيّر حالة `phone_verified_at` ولا يُعد OTP verification.
 
-يتيح Store طلبًا كـGuest إن لم يوجد Customer بهذا الرقم. تحتاج Account وFamily Members وBookings وEvent Interests وWallet إلى حساب؛ غيابه يعيد `409 customer_account_required`. يبدأ إنشاء الحساب من `POST /account` بالرقم نفسه.
+يتيح Store طلبًا كـGuest إن لم يوجد Customer بهذا الرقم. تحتاج Account وFamily Members وBookings وEvent Interests وWallet إلى حساب؛ غيابه يعيد `409 customer_account_required`. لإنشاء حساب دون كلمة مرور عبر واتساب استخدموا `POST /account/magic-link` كما يلي؛ لا يُنشأ حساب حتى يؤكد ولي الأمر الرابط ويقبل الشروط. يبقى `POST /account` القديم متوافقًا للحسابات التقليدية.
 
 المبالغ في UChat Responses وWebhooks أعداد صحيحة بوحدة بيسة، مع `currency`: المبلغ `15000` يعادل `15.000 OMR`. التواريخ الكاملة ISO 8601، و`birth_date` و`due_date` بصيغة `YYYY-MM-DD`.
 
@@ -28,7 +28,8 @@ Accept-Language: ar
 
 | Method | Path | الغرض |
 | --- | --- | --- |
-| GET / POST / PATCH | `/account` | عرض حساب صاحب الهاتف، إنشاؤه، أوتعديل Profile |
+| GET / POST / PATCH | `/account` | عرض حساب صاحب الهاتف، إنشاؤه تقليديًا، أوتعديل Profile |
+| POST | `/account/magic-link` | طلب إرسال رابط تحقق ودخول/إنشاء حساب عبر واتساب دون إرجاع الرابط |
 | GET / POST | `/account/deletion-requests` | عرض طلبات الحذف أوتقديم طلب مراجعة |
 | GET / POST | `/family-members` | قائمة Family Members وإضافة عضو |
 | GET / PATCH / DELETE | `/family-members/{id}` | عرض عضو تابع للحساب أوتعديله أوحذفه |
@@ -97,6 +98,69 @@ POST /account
 ```
 
 هذا مقتطف صالح من Response؛ تعاد أيضًا حقول Profile وتواريخ السجل. `GET /account` يضيف capabilities الحالية لحسابات القُصّر وWallet. استخدموا `PATCH /account` لإرسال الحقول المراد تعديلها فقط. تغيير الهاتف وpassword يتم عبر الموقع؛ حقول Verification لا تُكتب من UChat. الحساب الموجود عند الإنشاء يعيد `409 customer_already_exists`.
+
+
+### الدخول أو التسجيل عبر رابط واتساب (Passwordless Magic Link)
+
+الإصدار 1.16.4 يتيح لولي الأمر طلب رابط الدخول من صفحة `/customer/magic-link` أو من سلمة. لا يُطلب OTP أو كلمة مرور أو رقم مدني في مسار الحساب الجديد. لا يُنشأ الحساب مسبقًا؛ يفتح ولي الأمر الرابط ثم يؤكد المتابعة بنفسه. للحساب الجديد يظهر الاسم (إن أُرسل من سلمة يُعبأ مسبقًا) والموافقة على شروط الاستخدام والخصوصية. للحساب الموجود الموثق هاتفه يُسجَّل الدخول بحساب العميل نفسه. الحساب القديم الذي لم يوثّق هاتفه بعد يحتاج أولًا إلى دخوله التقليدي، ثم طلب الرابط وتأكيده في نفس متصفحه المسجل؛ لأن رقم الهاتف التاريخي لم يكن دليل ملكية. لا يمكن لسلمة أن تؤكد الرابط بدلًا من العميل أو تحصل على جلسة المتصفح.
+
+**طلب رابط من سلمة**
+
+```http
+POST /api/v1/integrations/uchat/account/magic-link
+Authorization: Bearer <UCHAT_API_TOKEN>
+X-WhatsApp-Phone: +96891234567
+Accept: application/json
+Content-Type: application/json
+```
+
+```json
+{"name":"ولي أمر تجريبي"}
+```
+
+`name` اختياري، ويُستخدم فقط كاقتراح اسم عند إنشاء الحساب بعد التحقق. لا ترسلوا الهاتف في Body، ولا `customer_id` أو `minor_profile_id` أو كلمة مرور أو رقم مدني أو بريد أو Redirect URL. اقرأوا رقم المرسل الحقيقي من metadata موثوقة لاتصال WhatsApp، وليس من الرسالة المكتوبة أو تخمين النموذج. الـHeader ليس إثبات ملكية الرقم؛ إثباتها يتم فقط بفتح الرابط وتأكيده شخصيًا.
+
+نجاح قبول طلب الإرسال: `202 Accepted`
+
+```json
+{"data":{"status":"accepted"}}
+```
+
+لا يعيد الطلب رابطًا أو Token أو Customer ID أو بيانًا هل الحساب موجود. `202` يعني أن مسار الإرسال الخاص قبل الطلب، وليس تأكيد استلام رسالة واتساب أو إنشاء حساب. انتظروا تأكيد ولي الأمر ثم نادوا `GET /account`. إن عاد `409 customer_account_required` لم يكتمل التسجيل بعد؛ لا تطلبوا كلمة مرور أو رقمًا مدنيًا. بعد إنشاء الحساب يمكن استعمال `PUT /event-interests` كما هو، ببيانات الطالب وموافقة التواصل، دون أي حجز أو دفع. يبقى طلب الرابط للعميل الموجود بنفس Response. الأخطاء: Bearer غير صالح `401`؛ مدخلات غير صالحة `422`؛ `429 rate_limited` بحد طلب واحد للدقيقة وخمسة في الساعة لنفس الهاتف عبر الموقع والتكامل؛ `503 magic_link_unavailable` عند التعطيل أو نقص الإعدادات أو فشل قبول الإرسال. لا تستدعوا الطلب تلقائيًا دون رغبة العميل.
+
+**Webhook خاص بتسليم الرابط — لا يمر عبر نموذج الذكاء الاصطناعي ولا مسار التقارير**
+
+يضبط الفريق مسار HTTPS خاصًا في n8n/UChat. يرسل النظام POST مباشرة، بالـBearer المتفق عليه و`Signature` وهو HMAC-SHA256 hex للـraw JSON body بالـsecret الخاص بهذه الوظيفة. يلزم التحقق من التوقيع بمقارنة ثابتة الزمن، وBearer، و`event`، وصلاحية `expires_at` والتكرار باستخدام `delivery_id` (UUID). مثال تعليمي غير صالح للدخول:
+
+```json
+{
+  "schema_version": 1,
+  "delivery_id": "befc1fbc-a869-479a-8665-5f79498df016",
+  "event": "customer.magic_link.requested",
+  "domain": "identity",
+  "occurred_at": "2026-12-29T13:00:00.000000Z",
+  "customer_phone": "+96890000000",
+  "data": {
+    "verification": {
+      "url": "https://example.invalid/customer/magic-link/confirm#EXAMPLE-NOT-A-VALID-TOKEN",
+      "expires_at": "2026-12-29T13:10:00.000000Z"
+    }
+  }
+}
+```
+
+على عدنان إرسال `data.verification.url` كاملًا، بما فيه الـfragment بعد `#`، **إلى `customer_phone` المحدد فقط** من خطوة إرسال واتساب موثوقة، دون عرضه للنموذج، أو تخزينه في سجل المحادثة المرسل للنموذج، أو تسجيل request body في n8n أو تقارير التنفيذ أو أدوات روابط تتبع. لا تستبدلوا المستلم برقم من نص المحادثة. لا تكشفوا الرابط في Response لأي Caller. استخدموا رسالة/قالب WhatsApp معتمدًا لهذا الغرض حسب إعداد القناة، وردوا `2xx` فقط بعد قبول خطوة الإرسال، دون echo للرابط. لا يرسل النظام الرابط إلى Webhook التقارير العام ولا يعيد المحاولة آليًا عند الفشل؛ اطلبوا رابطًا جديدًا بعد مهلة التكرار. الرابط صالح عشر دقائق ولمرة واحدة. GET/معاينة الرابط لا تستهلكه؛ ينقله المتصفح في POST بعد تأكيد مقصود وبـCSRF. لا تحفظوا الرابط الخام في التسجيلات أو التحليلات أو Postman.
+
+**إعداد التشغيل (بعد نشر وتأكيد المسار الخاص مع عدنان)**
+
+- `CUSTOMER_MAGIC_LINK_ENABLED=false` هو الافتراضي. انشروا Migration الجديدة أولًا.
+- `APP_URL=https://byruhaa.com` (النطاق القانوني المعتمد للروابط؛ لا يُؤخذ Host من الطلب). يجب تفعيل secure session cookie في Production.
+- `CUSTOMER_MAGIC_LINK_WEBHOOK_URL` عنوان HTTPS الخاص بوظيفة إرسال روابط WhatsApp؛ لا تربطوه تلقائيًا بعنوان التقارير.
+- `CUSTOMER_MAGIC_LINK_WEBHOOK_BEARER_TOKEN` و`CUSTOMER_MAGIC_LINK_WEBHOOK_SIGNING_SECRET` قيمتان مستقلتان سرّيتان (كل منهما 32 حرفًا عشوائيًا على الأقل). ولدوها وشاركوا القيم عبر secret storage وليس في البريد، المحادثة، أو Collection.
+- شغّلوا `php artisan migrate --force` و`php artisan config:cache` بعد إعداد القيم. اختبروا بقناة/رقم تجريبي مصرح به قبل تفعيل المفتاح في Production.
+- بيانات الاعتماد المؤقتة تُحفظ بصيغة SHA-256 hash فقط؛ رقم الهاتف والاسم المقترح مشفران في السجل ويُنظّف السجل المنتهي بواسطة scheduler بعد يوم من انتهاء الصلاحية. لا حاجة إلى Job إضافية أو مكتبة جديدة.
+- الحسابات الجديدة passwordless-only، لا تملك كلمة مرور معروفة، ولا تستخدم إعادة تعيين كلمة المرور. تغيير رقم الهاتف فيها يحتاج مسار تحقق آمن مستقل لاحقًا؛ لا يُسمح بتغييره مباشرة. يبقى دخول الموظفين والأبناء والتكاملات القائمة وPassword Login للحسابات التقليدية دون تغيير. OTP الحالي للمحفظة وحسابات الأبناء يبقى كما هو.
+- لا توجد في هذه المرحلة صلاحية تسجيل Interest بدون حساب أصلًا أو منح مساعد الذكاء الصناعي صلاحية إنشاء الحساب نيابة عن رقم غير متحقق منه. لا يُعامل `X-WhatsApp-Phone` كأنه OTP أو عملية تسجيل دخول. لا تتجاوزوا ضوابط العمليات الأخرى.
 
 ### إضافة Family Member
 
@@ -174,7 +238,9 @@ POST /account/deletion-requests
 
 الإنشاء يعيد `201`، والتكرار لنفس Customer وEvent يعيد `200` ونفس Interest. اقرأوه أوانسحبوا منه باستخدام `GET /event-interests?event_slug=winter-camp` أو`DELETE` بالـquery نفسه. لا ترسلوا phone أوemail في payload؛ الهوية من Header.
 
-تضيف موارد قائمة وتفاصيل الفعاليات أيضًا `event_date` (تاريخ ميلادي بصيغة `YYYY-MM-DD` أو null) و`schedule_text` (نص الموعد أو null). قد يكون التاريخ معتمدًا دون ساعة محددة؛ مثال دورة القرآن: `event_date: "2027-01-06"`، `schedule_text: "الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر."`، و`starts_at: null`. لا تفسر التاريخ كمنتصف الليل.
+تضيف موارد قائمة وتفاصيل الفعاليات أيضًا `event_date` (تاريخ ميلادي بصيغة `YYYY-MM-DD` أو null) و`schedule_text` (نص الموعد أو null). قد يكون التاريخ معتمدًا دون ساعة محددة؛ مثال دورة القرآن: `event_date: "2027-01-06"`، `schedule_text: "الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا."`، و`starts_at: "2027-01-06T05:00:00.000000Z"`، و`ends_at: "2027-01-06T09:00:00.000000Z"` (توقيت سلطنة عُمان 09:00–13:00). السعة 120، والتسجيل يبقى إبداء اهتمام فقط. لا تفسر التاريخ كمنتصف الليل.
+
+من إصدار 1.16.4 يضاف `priority` (عدد صحيح من 0 إلى 1000؛ الافتراضي 0) في قائمة وتفاصيل الفعاليات العامة وUChat. الأكبر أعلى أولوية تسويقية. ترتيب القائمة تنازليًا بالأولوية ثم موعد البدء تصاعديًا ثم ID تصاعديًا مع استمرار مرشحات النشر وحالة التسجيل. لا يعني قيمة الأولوية أن الحجز مفتوح؛ تحققوا من `can_book` و`can_express_interest`. دورة القرآن تبدأ بقيمة 100 ويمكن للإدارة تعديلها.
 
 ### تسجيل الاهتمام بالطالب (Student Interest)
 
@@ -240,7 +306,7 @@ POST /account/deletion-requests
 `actor` و`domain` يبقيان مرتبطين بإعداد outbound events الحالي. سحب الاهتمام يحافظ على سلوك DELETE السابق ولا ينتج حدثًا إضافيًا؛ اقرأ الحالة من GET عند الحاجة.
 
 
-### أمثلة العقود — إصدار التوثيق 1.16.3 (يتوافق مع التنفيذ 1.16.2)
+### أمثلة العقود — إصدار التوثيق 1.16.4 (يتوافق مع التنفيذ 1.16.4)
 
 ملف Postman Collection المرفق في جذر المستودع `byruha_api_v1.postman_collection.json` يحتوي أمثلة Responses محفوظة لجميع المسارات أدناه. أمثلة تعليمية فقط، دون أي أسرار أو طلبات Webhook قابلة للتنفيذ.
 
@@ -508,7 +574,7 @@ Enable BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED independently of access to the admi
 | Event | Domain and behavior |
 | --- | --- |
 | booking.approved / booking.cancelled | events; shared approval or cancellation path, including admin/API. A rejected booking is booking.cancelled with data.booking.status = rejected; it is not a cancellation of an approved booking. Internal review notes are not copied. |
-| event.updated | events; operational changed_fields under data plus a post-change event snapshot, including state, enrollment, dates, capacity, prices and discounts; no participant fields or contract HTML. Covers the Filament event editor (including price tiers) and event-specific discount changes. No-op edits do not create a delivery. |
+| event.updated | events; operational changed_fields under data plus a post-change event snapshot, including state, enrollment, dates, capacity, prices, discounts and priority; no participant fields or contract HTML. Covers the Filament event editor (including price tiers) and event-specific discount changes. A priority-only edit adds `priority` to `data.changed_fields` and returns the new integer under `data.event.priority`; no-op edits do not create a delivery. |
 | refund.created | events for the supported staff booking-payment action; includes the pending or manual_required state, amount in baisa, currency and references. When the same refund progresses from pending to manual_required, a new delivery is sent for that state. Correlate by refund reference and apply updates idempotently; transport arrival can be out of order. Completion remains payment.refunded. |
 | store.order.{status} / store.refund.{status} | coffee; use the existing events. No duplicate order.status_changed alias. |
 
