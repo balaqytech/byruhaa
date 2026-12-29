@@ -174,6 +174,70 @@ POST /account/deletion-requests
 
 الإنشاء يعيد `201`، والتكرار لنفس Customer وEvent يعيد `200` ونفس Interest. اقرأوه أوانسحبوا منه باستخدام `GET /event-interests?event_slug=winter-camp` أو`DELETE` بالـquery نفسه. لا ترسلوا phone أوemail في payload؛ الهوية من Header.
 
+### تسجيل الاهتمام بالطالب (Student Interest)
+
+يظل Interest واحدًا لكل ولي أمر وفعالية. قد يحتوي على عدة طلاب، ولا ينشئ Booking أو Family Member أو Payment.
+تُظهر قائمة وتفاصيل الفعاليات الحقول الجديدة `interest_requires_student` و`interest_minimum_grade` و`interest_maximum_grade` و`interest_extra_fields` (تعريفات حقول إضافية: key, label, type, required, options). القيمة الافتراضية للمدرسة 1–12؛ دورة `quran-memorization-2027` تتطلب الاسم والصف 7–12. الفعاليات القديمة تبقى متوافقة مع الطلب السابق إذا لم يُفعّل شرط الطالب.
+
+```json
+{
+  "event_slug": "quran-memorization-2027",
+  "contact_consent": true,
+  "preferred_contact_channel": "whatsapp",
+  "source_reference": "conversation-test-1",
+  "student_name": "طالب تجريبي",
+  "student_grade": 7,
+  "additional_data": {}
+}
+```
+
+ترسل كل PUT طالبًا واحدًا. الإنشاء الأول يعيد 201؛ التكرار أو إضافة أخ جديد يعيد 200 ونفس interest.id. الاسم (بعد تطبيع المسافات والحركات والحروف الكبيرة) والصف يمنعان تكرار الطالب. لتصحيح بيانات طالب، أرسل `student_id` من الرد مع الاسم والصف الصحيحين؛ لا تستخدم رقم طالب من ولي أمر أو فعالية أخرى. ترسل `additional_data` فقط بالمفاتيح التي تعلنها الفعالية. الأنواع text/select/number/checkbox؛ لا ترسل الهواتف، البريد الإلكتروني، وثائق الهوية، البيانات الصحية أو أي مفاتيح غير معرّفة. إن حُذف الحقل من PUT يبقى الجواب السابق؛ إذا أرسلت object فهو استبدال كامل للبيانات الإضافية. الصف يقبل الأرقام العربية والغربية، ويرجع integer. الطلب غير الصحيح يعيد 422 بدون حفظ جزئي.
+
+الردود من GET/PUT/DELETE تضيف الحقلين التاليين تحت `data` إلى الحقول السابقة:
+
+```json
+{
+  "student_data_revision": 2,
+  "students": [
+    {"id": 101, "student_name": "طالب تجريبي", "student_grade": 7, "additional_data": {}},
+    {"id": 102, "student_name": "طالب آخر", "student_grade": 9, "additional_data": {}}
+  ]
+}
+```
+
+الحقل `student_data_revision` يبدأ من صفر للـInterest القديم ويزداد عند إضافة طالب أو تعديل بياناته أو إعادة تفعيل الاهتمام ذي الطلاب. لا يزيد عند تكرار نفس المدخلات. DELETE يسحب اهتمام ولي الأمر بكل الطلاب ولا يلغي حجزًا ولا ينشئ استردادًا.
+
+على مستهلك Webhooks الاشتراك في `interest.created` و`interest.updated` على الرابط والتوقيع والتوكن الحاليين. كلاهما يحتوي Snapshot كاملًا للطلاب، ولا ترسل إعادة المحاولة المطابقة حدثًا جديدًا. بالنسبة إلى n8n، اربط بمفتاح `data.interest.id` واحتفظ بأعلى `student_data_revision` لمنع استبدال أحدث Snapshot بحدث متأخر. مثال للأجزاء المهمة من حدث إضافة طالب ثانٍ (الحقول الأخرى الحالية تبقى كما هي):
+
+```json
+{
+  "schema_version": 1,
+  "delivery_id": 501,
+  "event": "interest.updated",
+  "occurred_at": "2026-12-28T17:30:00.000000Z",
+  "customer_phone": "+96890000000",
+  "domain": "events",
+  "actor": {"type": "assistant", "name": "UChat"},
+  "data": {
+    "interest": {
+      "id": 41,
+      "status": "interested",
+      "source": "assistant",
+      "student_data_revision": 2,
+      "students": [
+        {"id": 101, "student_name": "طالب تجريبي", "student_grade": 7, "additional_data": {}},
+        {"id": 102, "student_name": "طالب آخر", "student_grade": 9, "additional_data": {}}
+      ]
+    },
+    "event": {"id": 12, "slug": "quran-memorization-2027", "name": "كيف أحفظ القرآن؟"},
+    "customer": {"id": 50, "name": "ولي أمر تجريبي", "phone": "+96890000000", "email": null}
+  }
+}
+```
+
+`actor` و`domain` يبقيان مرتبطين بإعداد outbound events الحالي. سحب الاهتمام يحافظ على سلوك DELETE السابق ولا ينتج حدثًا إضافيًا؛ اقرأ الحالة من GET عند الحاجة.
+
+
 ## 5. Bookings وPayments
 
 ### إنشاء Booking آمن من تكرار الطلب
@@ -322,7 +386,7 @@ POST /bookings/BRH-BKG-EXAMPLE/payments
 | Event | بيانات `data` الأساسية |
 | --- | --- |
 | `customer.registered` | `customer` وبيانات Profile، دون password |
-| `interest.created` | `interest` و`event` و`customer` |
+| `interest.created` / `interest.updated` | `interest` و`event` و`customer`؛ Snapshot كامل للطلاب و`student_data_revision` |
 | `booking.created` / `booking.approved` | `booking` و`event` و`customer` و`participants` و`pricing` |
 | `booking.cancelled` | Booking snapshot وسبب الإلغاء و`cancellation_id` عند إلغاء Event |
 | `booking.contracts_signed` | Booking snapshot و`contracts` summary |

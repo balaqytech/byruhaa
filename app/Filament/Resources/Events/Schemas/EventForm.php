@@ -8,6 +8,7 @@ use App\Enums\EventType;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventPriceTier;
 use App\Support\ContractVariables;
+use App\Support\EventInterestFields;
 use App\Support\EventLandingPageRegistry;
 use App\Support\Money\MoneyFactory;
 use App\Support\ParticipantExtraFields;
@@ -204,6 +205,31 @@ class EventForm
                         ]),
                     Step::make(__('admin.event_form.steps.participant_fields'))
                         ->schema([
+                            Toggle::make('interest_requires_student')
+                                ->label('طلب اسم الطالب والصف عند إبداء الاهتمام')
+                                ->helperText('لا ينشئ حجزاً أو التزاماً بالدفع.')
+                                ->default(true),
+                            TextInput::make('interest_minimum_grade')
+                                ->label('أدنى صف للاهتمام')->integer()->minValue(1)->maxValue(12)
+                                ->lte('interest_maximum_grade'),
+                            TextInput::make('interest_maximum_grade')
+                                ->label('أعلى صف للاهتمام')->integer()->minValue(1)->maxValue(12)
+                                ->gte('interest_minimum_grade'),
+                            Repeater::make('interest_extra_fields')
+                                ->label('حقول إضافية لإبداء الاهتمام')
+                                ->helperText('حدد فقط البيانات الضرورية للفعالية، دون بيانات حساسة أو وثائق.')
+                                ->schema([
+                                    TextInput::make('key')->label('المفتاح')->required()->distinct()->maxLength(40)
+                                        ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                            if (! is_string($value) || ! EventInterestFields::isSafeKey($value)) {
+                                                $fail('مفتاح غير مسموح.');
+                                            }
+                                        }),
+                                    TextInput::make('label')->label('العنوان')->required()->maxLength(255),
+                                    Select::make('type')->label('النوع')->options(EventInterestFields::typeOptions())->default('text')->live()->required(),
+                                    Toggle::make('required')->label('إلزامي')->default(false),
+                                    TagsInput::make('options')->label('الخيارات')->visible(fn (Get $get): bool => $get('type') === 'select')->required(fn (Get $get): bool => $get('type') === 'select'),
+                                ])->defaultItems(0)->maxItems(10)->columns(2)->collapsible()->columnSpanFull(),
                             Repeater::make('participant_extra_fields')
                                 ->label(__('admin.participant_extra_fields.heading'))
                                 ->schema([
