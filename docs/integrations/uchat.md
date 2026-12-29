@@ -240,6 +240,16 @@ POST /account/deletion-requests
 `actor` و`domain` يبقيان مرتبطين بإعداد outbound events الحالي. سحب الاهتمام يحافظ على سلوك DELETE السابق ولا ينتج حدثًا إضافيًا؛ اقرأ الحالة من GET عند الحاجة.
 
 
+### أمثلة العقود — إصدار التوثيق 1.16.3 (يتوافق مع التنفيذ 1.16.2)
+
+ملف Postman Collection المرفق في جذر المستودع `byruha_api_v1.postman_collection.json` يحتوي أمثلة Responses محفوظة لجميع المسارات أدناه. أمثلة تعليمية فقط، دون أي أسرار أو طلبات Webhook قابلة للتنفيذ.
+
+- Public GET `/api/v1/events` و`/api/v1/events/{slug}`: تاريخ `event_date` ونص `schedule_text` ومجال الصفوف و`interest_requires_student`، و`price` عدد عشري ممثل كنص (مثل `"4.900"`). UChat GET لنفس الفعاليات تحت `/api/v1/integrations/uchat` يستخدم `price_baisa: 4900` ويضيف `interest_extra_fields`. تفاصيل الحدث فقط تشمل الوصف والعقد والخصومات وخطط الدفع؛ القوائم paginated.
+- لكل PUT طالب واحد: الطلب الأول 201، والطالب التالي أو التعديل 200. إذا لم يكن مطلوبًا طالب للفعالية القديمة، يُسمح بالطلب السابق دون بيانات طالب. استخدم Student ID من الرد لتصحيح طالب، وليس ID من عائلة أخرى. GET/DELETE يعيدان كل الطلاب.
+- أخطاء 422 من FormRequest تعيد `code: "validation_failed"` و`message` و`errors`; أما أخطاء التحقق داخل العملية مثل الصف خارج 7–12 أو الطالب غير التابع أو الحقول الإضافية غير المسموحة فتعيد `message` و`errors` بصيغة Laravel دون ضمان `code`. لا تُرسل أرقام هواتف/بريد في body.
+- لا يتضمن interest.created/updated حجزًا أو دفعة؛ يحتفظان بجميع الحقول القديمة ويضيفان الطلاب والمراجعة. قسم Webhook reference في Collection يضم payload كاملًا (ليس Request). التحقق من Signature على raw body، وتجاهل التكرار حسب البيئة وdelivery_id، وتخزين أعلى student_data_revision لكل interest.
+
+
 ## 5. Bookings وPayments
 
 ### إنشاء Booking آمن من تكرار الطلب

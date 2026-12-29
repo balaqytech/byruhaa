@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "7e42a4fc-a492-4f4d-b59f-9c8313db1f2a",
     "name": "Byruhaa Unified UChat API v1",
-    "description": "المرجع الموحد لـUChat — Account وEvents وBookings وBooking Payments وMinor Profiles وWallet وStore. كل Request يحتاج Bearer وX-WhatsApp-Phone. المسارات القديمة محذوفة. تستخدم Responses وWebhooks مبالغ integer baisa. تغيير الهاتف وpassword عبر الموقع، وحذف الحساب طلب مراجعة يدوية. توثيق كامل: docs/integrations/uchat.md. لم يُنشر هذا التغيير على staging ضمن هذه المهمة.",
+    "description": "المرجع الموحد لـUChat — Account وEvents وBookings وBooking Payments وMinor Profiles وWallet وStore. كل Request يحتاج Bearer وX-WhatsApp-Phone. المسارات القديمة محذوفة. تستخدم Responses وWebhooks مبالغ integer baisa. تغيير الهاتف وpassword عبر الموقع، وحذف الحساب طلب مراجعة يدوية. توثيق كامل: docs/integrations/uchat.md. لم يُنشر هذا التغيير على staging ضمن هذه المهمة. Contract examples updated for implementation 1.16.2; docs/collection release 1.16.3. Public event requests are unauthenticated, administrative requests use their separate token. All saved examples are synthetic.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -307,11 +307,25 @@
           "request": {
             "method": "POST",
             "header": [
-              {"key": "Accept", "value": "application/json"},
-              {"key": "Content-Type", "value": "application/json"}
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "url": "{{base_url}}/api/v1/integrations/admin/bookings/{{booking_reference}}/cancel",
-            "body": {"mode": "raw", "raw": "{\"reason\":\"Synthetic rehearsal only\"}", "options": {"raw": {"language": "json"}}},
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Synthetic rehearsal only\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "description": "Use only in an authorized staging rehearsal on a disposable approved booking after exact owner confirmation. Requires Cancel:Booking and BYRUHAA_ADMIN_BOOKING_CANCEL_ENABLED. No automatic payout. 409 for unresolved payments or a stale/conflicting decision."
           },
           "event": [
@@ -865,7 +879,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events?per_page=15",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة تعرض المقتطف ولا تتضمن description_html أو contract_terms_html.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة تعرض المقتطف ولا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -877,7 +891,51 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 — Quran course",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/events?per_page=15",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة تعرض المقتطف ولا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"interest_extra_fields\": [],\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر.\",\n      \"starts_at\": null,\n      \"ends_at\": null,\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 0,\n      \"remaining_seats\": 0,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\"\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/integrations/uchat/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Show available event",
@@ -898,7 +956,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events/{{event_slug}}",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. التفاصيل تتضمن description_html وcontract_terms_html كقالب HTML قبل تعبئة متغيرات الحجز.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. التفاصيل تتضمن description_html وcontract_terms_html كقالب HTML قبل تعبئة متغيرات الحجز.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -910,7 +968,51 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 — Quran course",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/events/{{event_slug}}",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. التفاصيل تتضمن description_html وcontract_terms_html كقالب HTML قبل تعبئة متغيرات الحجز.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 12,\n    \"name\": \"كيف أحفظ القرآن؟\",\n    \"slug\": \"quran-memorization-2027\",\n    \"type\": \"camp\",\n    \"status\": \"published\",\n    \"enrollment_status\": \"interest_open\",\n    \"enrollment_status_label\": \"استقبال المهتمين\",\n    \"can_express_interest\": true,\n    \"interest_requires_student\": true,\n    \"interest_minimum_grade\": 7,\n    \"interest_maximum_grade\": 12,\n    \"interest_extra_fields\": [],\n    \"can_book\": false,\n    \"primary_action\": {\n      \"type\": \"express_interest\",\n      \"label\": \"أبدِ اهتمامك\"\n    },\n    \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n    \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n    \"event_date\": \"2027-01-06\",\n    \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر.\",\n    \"starts_at\": null,\n    \"ends_at\": null,\n    \"minimum_age\": 11,\n    \"maximum_age\": 19,\n    \"seat_capacity\": 0,\n    \"remaining_seats\": 0,\n    \"price_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"price_tiers\": [],\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n    \"contract_terms_html\": null,\n    \"available_discounts\": [],\n    \"payment_plans\": []\n  }\n}"
+            }
+          ]
         },
         {
           "name": "List events collecting interest",
@@ -931,7 +1033,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events?enrollment_status=interest_open",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة لا تتضمن description_html أو contract_terms_html.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة لا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -943,7 +1045,51 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 — Quran course",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/events?enrollment_status=interest_open",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة لا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"interest_extra_fields\": [],\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر.\",\n      \"starts_at\": null,\n      \"ends_at\": null,\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 0,\n      \"remaining_seats\": 0,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\"\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/integrations/uchat/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -982,7 +1128,7 @@
               }
             },
             "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nOnly events with interest_requires_student=false may omit students. For student-required events use the student request. Never send phone/email body fields.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -994,7 +1140,120 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "201 — legacy event (no student data)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"example-legacy-event\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 42,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [],\n    \"student_data_revision\": 0,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"event\": {\n      \"id\": 13,\n      \"name\": \"Example legacy event\",\n      \"slug\": \"example-legacy-event\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\"\n  }\n}"
+            },
+            {
+              "name": "200 — legacy repeat",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"example-legacy-event\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 42,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [],\n    \"student_data_revision\": 0,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n    \"event\": {\n      \"id\": 13,\n      \"name\": \"Example legacy event\",\n      \"slug\": \"example-legacy-event\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:05:00.000000Z\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Express student interest (one student per PUT)",
@@ -1028,7 +1287,7 @@
               }
             },
             "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
-            "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+            "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.\n\nExamples contain synthetic IDs. Use one student per PUT. Omit student_id to add/dedupe; explicitly send returned id to correct. Do not copy example IDs to production. 422 FormRequest errors contain code validation_failed; domain validation uses message/errors. No bookings/payments.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1040,7 +1299,512 @@
               ]
             }
           },
-          "response": [],
+          "response": [
+            {
+              "name": "201 — first student",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي أول\",\n  \"student_grade\": 7,\n  \"additional_data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 1,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\"\n  }\n}"
+            },
+            {
+              "name": "200 — identical retry (no revision change)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي أول\",\n  \"student_grade\": 7,\n  \"additional_data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 1,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:05:00.000000Z\"\n  }\n}"
+            },
+            {
+              "name": "200 — sibling added",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي ثان\",\n  \"student_grade\": 9,\n  \"additional_data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      },\n      {\n        \"id\": 102,\n        \"student_name\": \"طالب تجريبي ثان\",\n        \"student_grade\": 9,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 2,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:05:00.000000Z\"\n  }\n}"
+            },
+            {
+              "name": "200 — correction by stable student_id",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_id\": 102,\n  \"student_name\": \"طالب تجريبي ثان\",\n  \"student_grade\": 10,\n  \"additional_data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      },\n      {\n        \"id\": 102,\n        \"student_name\": \"طالب تجريبي ثان\",\n        \"student_grade\": 10,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 3,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:10:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:10:00.000000Z\"\n  }\n}"
+            },
+            {
+              "name": "422 — missing student name",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_grade\": 7\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"اسم الطالب مطلوب.\",\n  \"errors\": {\n    \"student_name\": [\n      \"اسم الطالب مطلوب.\"\n    ]\n  }\n}"
+            },
+            {
+              "name": "422 — grade outside 7–12",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي أول\",\n  \"student_grade\": 6,\n  \"additional_data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"الصف الدراسي يجب أن يكون بين 7 و12.\",\n  \"errors\": {\n    \"student_grade\": [\n      \"الصف الدراسي يجب أن يكون بين 7 و12.\"\n    ]\n  }\n}"
+            },
+            {
+              "name": "422 — invalid student_id",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي أول\",\n  \"student_grade\": 7,\n  \"additional_data\": {},\n  \"student_id\": 999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"الطالب المحدد غير صالح لهذا الاهتمام أو أن بياناته مكررة.\",\n  \"errors\": {\n    \"student_id\": [\n      \"الطالب المحدد غير صالح لهذا الاهتمام أو أن بياناته مكررة.\"\n    ]\n  }\n}"
+            },
+            {
+              "name": "422 — unknown additional_data",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي أول\",\n  \"student_grade\": 7,\n  \"additional_data\": {\n    \"unknown\": \"x\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"تُقبل فقط الحقول الإضافية المعتمدة لهذه الفعالية.\",\n  \"errors\": {\n    \"additional_data\": [\n      \"تُقبل فقط الحقول الإضافية المعتمدة لهذه الفعالية.\"\n    ]\n  }\n}"
+            },
+            {
+              "name": "422 — consent rejected (request validation)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": false,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي أول\",\n  \"student_grade\": 7,\n  \"additional_data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"validation_failed\",\n  \"message\": \"The request data is invalid.\",\n  \"errors\": {\n    \"contact_consent\": [\n      \"The contact consent field must be accepted.\"\n    ]\n  }\n}"
+            }
+          ],
           "event": [
             {
               "listen": "test",
@@ -1087,9 +1851,53 @@
                 }
               ]
             },
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل."
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings."
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 — full snapshot",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      },\n      {\n        \"id\": 102,\n        \"student_name\": \"طالب تجريبي ثان\",\n        \"student_grade\": 10,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 3,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:10:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:10:00.000000Z\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Withdraw interest",
@@ -1110,7 +1918,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1122,7 +1930,51 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 — full snapshot",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"withdrawn\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      },\n      {\n        \"id\": 102,\n        \"student_name\": \"طالب تجريبي ثان\",\n        \"student_grade\": 10,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 3,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:10:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:10:00.000000Z\"\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -2513,6 +3365,126 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Public Event Discovery (read only)",
+      "item": [
+        {
+          "name": "Public List available events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/events?per_page=15",
+            "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 — Quran course (public)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/events?per_page=15",
+                "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر.\",\n      \"starts_at\": null,\n      \"ends_at\": null,\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 0,\n      \"remaining_seats\": 0,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"price\": \"4.900\"\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Public Show available event",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/events/{{event_slug}}",
+            "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 — Quran course (public)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/events/{{event_slug}}",
+                "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 12,\n    \"name\": \"كيف أحفظ القرآن؟\",\n    \"slug\": \"quran-memorization-2027\",\n    \"type\": \"camp\",\n    \"status\": \"published\",\n    \"enrollment_status\": \"interest_open\",\n    \"enrollment_status_label\": \"استقبال المهتمين\",\n    \"can_express_interest\": true,\n    \"interest_requires_student\": true,\n    \"interest_minimum_grade\": 7,\n    \"interest_maximum_grade\": 12,\n    \"can_book\": false,\n    \"primary_action\": {\n      \"type\": \"express_interest\",\n      \"label\": \"أبدِ اهتمامك\"\n    },\n    \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n    \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n    \"event_date\": \"2027-01-06\",\n    \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر.\",\n    \"starts_at\": null,\n    \"ends_at\": null,\n    \"minimum_age\": 11,\n    \"maximum_age\": 19,\n    \"seat_capacity\": 0,\n    \"remaining_seats\": 0,\n    \"currency\": \"OMR\",\n    \"price_tiers\": [],\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"price\": \"4.900\",\n    \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n    \"contract_terms_html\": null,\n    \"available_discounts\": [],\n    \"payment_plans\": []\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Webhook reference (non-executable examples)",
+      "description": "Reference only — no runnable outbound requests. All values are illustrative. Same configured UCHAT_WEBHOOK_URL, Authorization Bearer UCHAT_WEBHOOK_BEARER_TOKEN and Signature (HMAC SHA-256 over exact raw JSON body). Deduplicate by environment and delivery_id; retain highest student_data_revision per interest.id. Actor/domain only when BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED=true. No webhook on identical retry or DELETE.\n\n### interest.created\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 501,\n  \"event\": \"interest.created\",\n  \"occurred_at\": \"2026-12-29T08:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 1,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 502,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        },\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 2,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n",
+      "item": []
     }
   ]
 }
