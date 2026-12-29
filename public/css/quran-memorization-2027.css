@@ -57,11 +57,13 @@
 .quran-course .course-facts div { display: flex; flex-direction: column; gap: .15rem; min-inline-size: 0; }
 .quran-course .course-facts strong { font-size: clamp(1rem, 1.4vw, 1.2rem); color: #fff7de; }
 .quran-course .course-facts span { color: #b9d1c2; font-size: .82rem; }
+.quran-course .course-facts .course-approved-price { color: var(--course-gold); margin-block-start: .55rem; }
 .quran-course .course-film { margin: 0 auto; width: min(100%, 332px); }
 .quran-course .course-film video { width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain; border-radius: 12px; background: #0b3327; box-shadow: 0 22px 70px #0005; }
 .quran-course .course-film figcaption { display: flex; flex-direction: column; margin-block-start: .9rem; color: #dce8dc; font-size: .9rem; }
 .quran-course .course-film figcaption strong { color: var(--course-paper); font-size: 1.06rem; }
 .quran-course .course-film figcaption a { color: var(--course-gold); text-decoration: underline; }
+.quran-course .course-video-update { margin-block-start: .6rem; font-size: .8rem; line-height: 1.6; color: #e5d8ad; }
 .quran-course .course-reel .course-note, .quran-course .course-end .course-note { color: #bfd6c8; }
 .quran-course .course-cta { display: inline-flex; min-height: 62px; gap: .75rem; align-items: center; padding: .5rem 1.2rem .5rem .6rem; background: var(--course-gold); color: var(--course-deep); border-radius: 8px; font-weight: 700; text-decoration: none; font-size: .98rem; transition: background .18s ease, transform .18s ease; }
 .quran-course .course-cta:hover { transform: translateY(-2px); background: #f9dd86; }

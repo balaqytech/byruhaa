@@ -45,9 +45,9 @@ test('the Quran course uses one canonical interest only landing page', function 
         ->assertSee('data-course-slot="2"', false)
         ->assertSee(asset('js/quran-memorization-2027.js'), false)
         ->assertSee(asset('css/quran-memorization-2027.css'), false)
-        ->assertDontSee('4.9')
-        ->assertDontSee('٤ ريالات و٩٠٠ بيسة')
-        ->assertDontSee('الصف الحادي عشر')
+        ->assertSee('4.900 ر.ع.')
+        ->assertSee('رسوم الدورة معتمدة، ولا تُدفع إلا عند فتح التسجيل الفعلي')
+        ->assertSee('الفئة المعتمدة حاليًا هي الذكور من الصف السابع إلى الثاني عشر')
         ->assertDontSee('احجز مقعد ابنك')
         ->assertDontSee('افتح محفظة ابنك')
         ->assertDontSee(rawurlencode('[Q-'), false)
@@ -85,10 +85,12 @@ test('the Quran course hides interest submissions outside the interest-only stag
 
 test('the Quran landing reflects staff schedule updates without a hardcoded old date', function (): void {
     $event = quranLandingEvent();
-    $event->update(['schedule_text' => 'موعد جديد معتمد']);
+    $event->update(['schedule_text' => 'موعد جديد معتمد', 'price_baisa' => 5500]);
 
     $this->get(route('events.show', $event))
         ->assertOk()
         ->assertSee('موعد جديد معتمد')
+        ->assertSee('5.500 ر.ع.')
+        ->assertDontSee('4.900 ر.ع.')
         ->assertDontSee('٦ يناير ٢٠٢٧م');
 });

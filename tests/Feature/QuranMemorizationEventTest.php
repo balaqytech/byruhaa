@@ -31,13 +31,13 @@ test('quran memorization migration creates only an interest-open event with conf
         ->and($event->starts_at)->toBeNull()
         ->and($event->ends_at)->toBeNull()
         ->and($event->seat_capacity)->toBe(0)
-        ->and($event->price_baisa)->toBe(0)
+        ->and($event->price_baisa)->toBe(4900)
         ->and($event->contract_terms_html)->toBeNull()
         ->and($event->booking_approval_mode)->toBeNull()
         ->and($event->discounts()->count())->toBe(0)
         ->and($event->priceTiers()->count())->toBe(0)
         ->and($event->paymentPlans()->count())->toBe(0)
-        ->and($event->description_html)->toContain('من الصف السابع إلى الصف الثاني عشر', 'إبداء الاهتمام مجاني بلا التزام', 'رسوم التسجيل الفعلي لم تعتمد بعد', 'اسم وليّ الأمر، ورقمه، واسم ابنه، وصفّه الدراسي', 'كتيب عملي (مطبوع وPDF)', 'أكمل يوم ابنك في بيرحاء (خيارات قيد الدراسة)', 'هل سيحفظ القرآن في هذه الدورة؟');
+        ->and($event->description_html)->toContain('من الصف السابع إلى الصف الثاني عشر', 'إبداء الاهتمام مجاني بلا التزام', 'رسوم الاشتراك في الدورة معتمدة: 4.900 ريال عُماني', 'اسم وليّ الأمر، ورقمه، واسم ابنه، وصفّه الدراسي', 'كتيب عملي (مطبوع وPDF)', 'أكمل يوم ابنك في بيرحاء (خيارات قيد الدراسة)', 'هل سيحفظ القرآن في هذه الدورة؟');
 });
 
 test('salma can read the rich course description and express interest without creating a booking', function () {
@@ -50,6 +50,7 @@ test('salma can read the rich course description and express interest without cr
         ->assertJsonPath('data.description_html', $event->description_html)
         ->assertJsonPath('data.can_express_interest', true)
         ->assertJsonPath('data.can_book', false)
+        ->assertJsonPath('data.price_baisa', 4900)
         ->assertJsonPath('data.primary_action.type', 'express_interest')
         ->assertJsonPath('data.contract_terms_html', null);
 

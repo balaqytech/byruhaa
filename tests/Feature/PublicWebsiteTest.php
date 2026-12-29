@@ -35,9 +35,15 @@ test('homepage loads with three destination cards and assistant help', function 
 
     $response->assertSuccessful()
         ->assertSee('كلُّ البرامج بقيادة')
-        ->assertSeeInOrder(['data-home-destination="rabbaniyeen"', 'data-home-destination="umrah"', 'data-home-destination="coffee"'], false)
-        ->assertSee(route('events.show', ['event' => 'umrah-siyada-1448']), false)
-        ->assertSee('WEB-RB')->assertSee('WEB-UMRAH')->assertSee('WEB-COFFEE')
+        ->assertSeeInOrder(['data-home-destination="rabbaniyeen"', 'data-home-destination="quran-course"', 'data-home-destination="coffee"'], false)
+        ->assertSee(route('events.show', ['event' => 'quran-memorization-2027']), false)
+        ->assertSee(route('events.show', ['event' => 'quran-memorization-2027']).'#course-interest', false)
+        ->assertSee('كيف أحفظ القرآن؟')
+        ->assertSee('إبداء الاهتمام فقط · دون دفع')
+        ->assertSee(asset('images/quran-memorization-2027/instructor.webp'), false)
+        ->assertSee('WEB-RB')->assertSee('WEB-COFFEE')
+        ->assertDontSee('WEB-UMRAH')
+        ->assertDontSee(route('events.show', ['event' => 'umrah-siyada-1448']), false)
         ->assertSee(route('events.show', $rabbaniyeen), false)
         ->assertSee(route('coffee'), false)
         ->assertSee(route('events.index'), false)
@@ -50,12 +56,47 @@ test('homepage loads with three destination cards and assistant help', function 
     expect(substr_count($response->getContent(), 'data-home-destination='))->toBe(3);
 });
 
+test('homepage stays normal and promotes the published course without changing Umrah', function (): void {
+    $this->travelTo(Carbon::parse('2026-12-29 10:00:00', 'Asia/Muscat'));
+    $course = Event::query()->where('slug', 'quran-memorization-2027')->sole();
+    $umrah = Event::query()->where('slug', 'umrah-siyada-1448')->sole();
+
+    $course->update(['price_baisa' => 4900]);
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertViewIs('pages.public.site.home')
+        ->assertSee(route('events.show', $course).'#course-interest', false)
+        ->assertSee('4.900')
+        ->assertSee('إبداء الاهتمام فقط · دون دفع')
+        ->assertDontSee('WEB-UMRAH')
+        ->assertDontSee(route('events.show', $umrah), false);
+
+    expect($umrah->refresh()->status)->toBe(EventStatus::Published)
+        ->and($umrah->canBook())->toBeTrue();
+    $this->get(route('events.show', $umrah))->assertOk()->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448');
+
+    $course->update(['enrollment_status' => EventEnrollmentStatus::BookingClosed]);
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee(route('events.show', $course), false)
+        ->assertDontSee('#course-interest', false)
+        ->assertDontSee('إبداء الاهتمام فقط · دون دفع');
+
+    $course->update(['status' => EventStatus::Draft]);
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('فعاليات بيرحاء')
+        ->assertSee(route('events.index'), false)
+        ->assertDontSee(route('events.show', $course), false)
+        ->assertDontSee('#course-interest', false);
+});
+
 test('Umrah Siyada is published with the launch page and the approved booking prices', function (): void {
     $this->travelTo(Carbon::parse('2026-12-26 23:59:59', 'Asia/Muscat'));
     $event = Event::query()->where('slug', 'umrah-siyada-1448')->sole();
     expect($event->status)->toBe(EventStatus::Published)->and($event->seat_capacity)->toBe(40);
 
-    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448');
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home')->assertSee('data-home-destination="quran-course"', false);
 
     $this->get(route('events.show', $event))
         ->assertOk()
@@ -87,7 +128,7 @@ test('Umrah Siyada is published with the launch page and the approved booking pr
     $this->travelTo(Carbon::parse('2026-12-27 00:00:00', 'Asia/Muscat'));
     expect($book(1))->toBe(299000)->and($book(3))->toBe(687000);
     $this->get(route('events.show', $event))->assertOk()->assertDontSee('٢٤٩ ر.ع');
-    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.umrah-siyada-1448');
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home')->assertSee('data-home-destination="quran-course"', false);
 
     $this->travelTo(Carbon::parse('2027-01-04 00:00:00', 'Asia/Muscat'));
     $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home');

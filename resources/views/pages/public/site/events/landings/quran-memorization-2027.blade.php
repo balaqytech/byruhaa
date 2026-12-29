@@ -8,6 +8,7 @@
     $metaDescription = 'دورة عملية في مخيم بيرحاء بإبراء، للذكور من الصف السابع إلى الثاني عشر، يخرج منها ابنك بخطة للحفظ والمراجعة صمّمها بنفسه.';
     $interestOpen = $event->canExpressInterest() && $event->enrollment_status === \App\Enums\EventEnrollmentStatus::InterestOpen;
     $scheduleText = $event->schedule_text ?: 'يُعلن الموعد عند اعتماده.';
+    $priceText = \App\Support\Money\MoneyFactory::formatMinorUnits($event->price_baisa, $event->currency).' '.($event->currency === 'OMR' ? 'ر.ع.' : $event->currency);
     $salma = 'https://wa.me/'.config('coffee.whatsapp_number').'?text=';
     $interestMessage = $salma.rawurlencode('السلام عليكم يا سلمة، أودّ أن أسجّل اهتمامي بدورة «كيف أحفظ القرآن؟» لابني.');
     $askUrl = $salma.rawurlencode('السلام عليكم يا سلمة، أودّ أن أسأل عن دورة «كيف أحفظ القرآن؟» لابني.');
@@ -51,7 +52,7 @@
                     <p class="course-lede">يخرج ابنك من هذه الدورة بخطةٍ للحفظ صمّمها بنفسه، تراعي مدرسته ومذاكرته، وتجعل للمراجعة نصيبها من كل أسبوع.</p>
                     <div class="course-facts">
                         <div><strong>{{ $scheduleText }}</strong><span>{{ $event->location ?: 'مخيم بيرحاء، إبراء' }}</span></div>
-                        <div><strong>الصفوف ٧ – ١٢</strong><span>للذكور فقط</span></div>
+                        <div><strong>الصفوف ٧ – ١٢</strong><span>للذكور فقط</span><strong class="course-approved-price">{{ $priceText }}</strong><span>رسوم الاشتراك</span></div>
                     </div>
                     @if ($interestOpen)
                         <a class="course-cta" data-course-interest href="{{ $interestMessage }}" target="_blank" rel="noopener noreferrer">
@@ -64,10 +65,11 @@
                     <p class="course-note">سلمة مساعد بيرحاء الذكي في واتساب، ويسجّل الأبناءَ أولياءُ أمورهم.</p>
                 </div>
                 <figure class="course-film" aria-labelledby="course-video-caption">
-                    <video src="{{ asset($media.'course-video.mp4') }}" poster="{{ asset($media.'course-poster.jpg') }}" controls playsinline muted preload="metadata" width="720" height="1280" aria-label="فيديو موجز عن أهداف دورة كيف أحفظ القرآن مع أبي بلج"></video>
+                    <video src="{{ asset($media.'course-video.mp4') }}" poster="{{ asset($media.'course-poster.jpg') }}" controls playsinline preload="metadata" width="720" height="1280" aria-label="فيديو موجز عن أهداف دورة كيف أحفظ القرآن مع أبي بلج"></video>
                     <figcaption id="course-video-caption">
                         <strong>لمحة عن الدورة في ثوانٍ</strong>
                         <span>شاهد الفيديو، ثم <a href="{{ $askUrl }}" target="_blank" rel="noopener noreferrer">اسأل سلمة عمّا تشاء</a>.</span>
+                        <span class="course-video-update">تنبيه: الفئة المعتمدة حاليًا هي الذكور من الصف السابع إلى الثاني عشر، خلافًا للفئة الموضحة في النسخة الأصلية من الفيديو.</span>
                     </figcaption>
                 </figure>
             </div>
@@ -219,7 +221,9 @@
                 <div class="course-ticket">
                     <img src="{{ asset($media.'byruhaa-logo.webp') }}" alt="" width="64" height="64" loading="lazy">
                     <p>كيف أحفظ القرآن؟</p>
-                    <strong>{{ $interestOpen ? 'إبداء الاهتمام' : 'ترقّب الإعلان' }}</strong>
+                    <strong>{{ $priceText }}</strong>
+                    <span>رسوم الاشتراك في الدورة</span>
+                    <span>{{ $interestOpen ? 'إبداء الاهتمام' : 'ترقّب الإعلان' }}</span>
                     <span>{{ $scheduleText }}</span>
                     <span>{{ $event->location ?: 'مخيم بيرحاء، إبراء' }}</span>
                     <div class="course-ticket-rule"></div>
@@ -235,7 +239,7 @@
                             <li>اسم ابنه وصفّه.</li>
                             <li>إذن وليّ الأمر بالتواصل معه حين يفتح باب التسجيل.</li>
                         </ul>
-                        <p class="course-note">إبداء الاهتمام لا يعني حجز المقعد. سنعلن الرسوم والتفاصيل بعد اعتمادها.</p>
+                        <p class="course-note">إبداء الاهتمام لا يعني حجز المقعد. رسوم الدورة معتمدة، ولا تُدفع إلا عند فتح التسجيل الفعلي.</p>
                         <a class="course-cta course-cta-green" data-course-interest href="{{ $interestMessage }}" target="_blank" rel="noopener noreferrer">
                             <img src="{{ asset($media.'salma.webp') }}" alt="" width="48" height="48"><span>سجّل اهتمامك مع سلمة<small>عبر واتساب</small></span>
                         </a>
