@@ -25,6 +25,14 @@ new #[Title('تفاصيل الفعالية')] class extends Component {
 
     public ?string $couponCode = null;
 
+    public string $interestStudentName = '';
+
+    public string $interestStudentGrade = '';
+
+    public array $interestAdditionalData = [];
+
+    public bool $interestContactConsent = false;
+
     public string $familyMemberName = '';
 
     public string $familyMemberBirthDate = '';
@@ -72,10 +80,17 @@ new #[Title('تفاصيل الفعالية')] class extends Component {
 
     public function expressInterest(ExpressEventInterest $expressEventInterest): void
     {
-        $expressEventInterest->execute(Auth::guard('customer')->user(), $this->event, [
-            'preferred_contact_channel' => 'whatsapp',
-            'contact_consent' => true,
-        ], EventInterestSource::Website);
+        $data = ['preferred_contact_channel' => 'whatsapp', 'contact_consent' => true];
+        if ($this->event->interest_requires_student) {
+            $this->validate(['interestContactConsent' => ['accepted']], ['interestContactConsent.accepted' => 'يجب الموافقة على التواصل.']);
+            $data += [
+                'student_name' => $this->interestStudentName,
+                'student_grade' => $this->interestStudentGrade,
+                'additional_data' => $this->interestAdditionalData,
+            ];
+        }
+        $expressEventInterest->execute(Auth::guard('customer')->user(), $this->event, $data, EventInterestSource::Website);
+        $this->reset('interestStudentName', 'interestStudentGrade', 'interestAdditionalData', 'interestContactConsent');
 
         Flux::toast(variant: 'success', text: 'تم تسجيل اهتمامك وسنخبرك عند فتح الحجز.');
     }
@@ -478,6 +493,38 @@ new #[Title('تفاصيل الفعالية')] class extends Component {
                 <section class="rounded-2xl border border-amber-300 bg-amber-50 p-6 dark:border-amber-300/20 dark:bg-amber-300/10">
                     <flux:heading size="lg">الحجز لم يفتح بعد</flux:heading>
                     <flux:text class="mt-2">سجّل اهتمامك وسنتواصل معك عند فتح الحجز أو تحديث موعد الفعالية.</flux:text>
+                    @if ($event->interest_requires_student)
+                        <div class="mt-5 space-y-4">
+                            <flux:input wire:model="interestStudentName" label="اسم الطالب" maxlength="255" />
+                            <flux:error name="student_name" />
+                            <flux:select wire:model="interestStudentGrade" label="الصف">
+                                <option value="">اختر الصف</option>
+                                @foreach(range($event->interest_minimum_grade ?? 1, $event->interest_maximum_grade ?? 12) as $grade)
+                                    <option value="{{ $grade }}">{{ $grade }}</option>
+                                @endforeach
+                            </flux:select>
+                            <flux:error name="student_grade" />
+                            @foreach(\App\Support\EventInterestFields::definitions($event->interest_extra_fields) as $field)
+                                @if ($field['type'] === 'select')
+                                    <flux:select wire:model="interestAdditionalData.{{ $field['key'] }}" :label="$field['label']">
+                                        <option value="">اختر</option>
+                                        @foreach($field['options'] as $option)
+                                            <option value="{{ $option }}">{{ $option }}</option>
+                                        @endforeach
+                                    </flux:select>
+                                @elseif ($field['type'] === 'checkbox')
+                                    <flux:checkbox wire:model="interestAdditionalData.{{ $field['key'] }}" :label="$field['label']" />
+                                @else
+                                    <flux:input wire:model="interestAdditionalData.{{ $field['key'] }}" :label="$field['label']" :type="$field['type'] === 'number' ? 'number' : 'text'" />
+                                @endif
+                                <flux:error name="additional_data.{{ $field['key'] }}" />
+                            @endforeach
+                            <flux:error name="additional_data" />
+                            <flux:checkbox wire:model="interestContactConsent" label="أوافق على التواصل معي بخصوص هذه الفعالية" />
+                            <flux:error name="interestContactConsent" />
+                            <flux:text>يمكن إضافة طالب آخر بعد تسجيل اهتمامك. إبداء الاهتمام ليس حجزاً ولا يتطلب دفعاً.</flux:text>
+                        </div>
+                    @endif
                     <flux:button class="mt-5" variant="primary" wire:click="expressInterest">
                         <x-hugeicon name="notification-02" class="text-lg" />
                         أبدِ اهتمامك

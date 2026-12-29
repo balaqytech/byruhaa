@@ -997,6 +997,68 @@
           "response": []
         },
         {
+          "name": "Express student interest (one student per PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"assistant-conversation-test\",\n  \"student_name\": \"طالب تجريبي\",\n  \"student_grade\": 7,\n  \"additional_data\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+            "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{uchat_api_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student interest saved\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  const result = pm.response.json().data;",
+                  "  pm.expect(result.student_data_revision).to.be.a(\"number\");",
+                  "  pm.expect(result.students).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Get interest",
           "request": {
             "method": "GET",

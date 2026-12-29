@@ -16,10 +16,10 @@ class EventWebhookPayload
     /**
      * @return array<string, mixed>
      */
-    public function interestPayload(EventInterest $interest, CarbonInterface $occurredAt): array
+    public function interestPayload(EventInterest $interest, CarbonInterface $occurredAt, string $eventName = 'interest.created'): array
     {
         return [
-            'event' => 'interest.created',
+            'event' => $eventName,
             'customer_phone' => $interest->customer->phone_number,
             'occurred_at' => $occurredAt->toJSON(),
             'data' => [
@@ -27,6 +27,8 @@ class EventWebhookPayload
                     'id' => $interest->id,
                     'status' => $interest->status->value,
                     'source' => $interest->source->value,
+                    'students' => $interest->studentsSnapshot(),
+                    'student_data_revision' => $interest->student_data_revision,
                     'preferred_contact_channel' => $interest->preferred_contact_channel,
                     'source_reference' => $interest->source_reference,
                     'contact_consent_at' => $interest->contact_consent_at?->toJSON(),

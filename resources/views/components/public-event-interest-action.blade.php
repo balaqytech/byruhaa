@@ -35,6 +35,11 @@
             <x-hugeicon name="clock-01" class="text-lg" />
             استقبال الاهتمام غير متاح حاليًا
         </span>
+    @elseif ($event->interest_requires_student)
+        <a href="{{ route('customer.events.show', $event) }}" class="{{ $buttonClass }}">
+            <span>سجّل اهتمامك</span>
+            <x-hugeicon name="user-heart-02" class="text-lg" />
+        </a>
     @elseif (auth('customer')->check())
         <form method="POST" action="{{ route('events.interests.store', $event) }}" class="inline-flex">
             @csrf
