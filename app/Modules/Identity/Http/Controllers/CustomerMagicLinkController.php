@@ -92,7 +92,7 @@ class CustomerMagicLinkController
         Auth::guard('customer')->login($result['customer']);
         $request->session()->regenerate();
 
-        return redirect()->route('customer.dashboard')->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
+        return redirect()->route('customer.dashboard')->with('magic_link_authenticated', true)->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
     /** @param list<string> $registrationErrors */

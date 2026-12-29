@@ -1,6 +1,6 @@
 # دليل تكامل UChat — Events وCustomers وStore
 
-تحديث: 29 ديسمبر 2026 (إصدار 1.16.4). هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
+تحديث: 29 ديسمبر 2026 (إصدار 1.16.5). هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
 
 ## 1. بدء الربط
 
@@ -92,10 +92,13 @@ POST /account
     "email": "mona@example.com",
     "profile_complete": true,
     "missing_required_profile_fields": [],
-    "phone_verified_at": null
+    "phone_verified_at": null,
+    "passwordless_only": false
   }
 }
 ```
+
+من الإصدار 1.16.5 يرجع الحقل المنطقي `data.passwordless_only` في استجابة الحساب. قيمته true للحساب المنشأ عبر Magic Link دون كلمة مرور، وfalse للحساب التقليدي حتى لو أصبح هاتفه موثقًا. الحقل للقراءة فقط، ولا يغيّر صلاحيات الحساب. بعد نجاح التحقق يظهر زر العودة إلى سَلَمة في واتساب برسالة عامة بلا رمز أو بيانات شخصية.
 
 هذا مقتطف صالح من Response؛ تعاد أيضًا حقول Profile وتواريخ السجل. `GET /account` يضيف capabilities الحالية لحسابات القُصّر وWallet. استخدموا `PATCH /account` لإرسال الحقول المراد تعديلها فقط. تغيير الهاتف وpassword يتم عبر الموقع؛ حقول Verification لا تُكتب من UChat. الحساب الموجود عند الإنشاء يعيد `409 customer_already_exists`.
 
