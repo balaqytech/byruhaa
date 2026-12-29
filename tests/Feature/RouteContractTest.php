@@ -74,6 +74,7 @@ test('Postman requests target existing routes and use the credential for their o
     $collection = json_decode(file_get_contents(base_path('byruha_api_v1.postman_collection.json')), true, flags: JSON_THROW_ON_ERROR);
     expect($collection['auth']['type'])->toBe('bearer');
     $adminPostmanRoutes = [];
+    $publicPostmanRoutes = [];
     foreach ($collection['item'] as $group) {
         foreach ($group['item'] as $item) {
             $request = $item['request'];
@@ -82,6 +83,15 @@ test('Postman requests target existing routes and use the credential for their o
             $route = RouteFacade::getRoutes()->match(Request::create($url, $request['method']));
             $headers = collect($request['header'])->pluck('key')->all();
             $auth = $request['auth'] ?? $group['auth'] ?? $collection['auth'];
+
+            if (in_array($route->getName(), ['api.v1.events.index', 'api.v1.events.show'], true)) {
+                expect($request['method'])->toBe('GET')
+                    ->and($auth['type'])->toBe('noauth')
+                    ->and($headers)->not->toContain('Authorization', 'X-WhatsApp-Phone');
+                $publicPostmanRoutes[] = $route->getName();
+
+                continue;
+            }
 
             expect($auth['type'])->toBe('bearer');
             $token = collect($auth['bearer'])->firstWhere('key', 'token')['value'];
@@ -107,4 +117,5 @@ test('Postman requests target existing routes and use the credential for their o
         ->all();
 
     expect($adminPostmanRoutes)->toEqualCanonicalizing($adminRouteNames);
+    expect($publicPostmanRoutes)->toEqualCanonicalizing(['api.v1.events.index', 'api.v1.events.show']);
 });
