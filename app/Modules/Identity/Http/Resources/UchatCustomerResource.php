@@ -30,6 +30,7 @@ class UchatCustomerResource extends JsonResource
             'missing_required_profile_fields' => $this->missingRequiredProfileFields(),
             'email_verified_at' => $this->email_verified_at?->toJSON(),
             'phone_verified_at' => $this->phone_verified_at?->toJSON(),
+            'passwordless_only' => (bool) $this->passwordless_only,
             'created_at' => $this->created_at?->toJSON(),
             'updated_at' => $this->updated_at?->toJSON(),
         ];

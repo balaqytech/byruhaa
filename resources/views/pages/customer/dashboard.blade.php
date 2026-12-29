@@ -1,5 +1,12 @@
 <x-layouts::app :title="__('ui.dashboard.heading')">
     <section class="flex flex-col gap-8">
+        @if (session('magic_link_authenticated'))
+            <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 dark:border-white/10 dark:bg-emerald-900 dark:text-emerald-100">
+                <p class="font-semibold">تم تسجيل الدخول بنجاح.</p>
+                <p class="mt-1 text-sm">يمكنك العودة إلى سَلَمة في واتساب ومتابعة المحادثة.</p>
+                <a href="{{ 'https://wa.me/'.config('coffee.whatsapp_number').'?text='.rawurlencode('تم التحقق من حسابي، أود متابعة المحادثة.') }}" rel="noreferrer noopener" referrerpolicy="no-referrer" class="mt-3 inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white">العودة إلى سَلَمة في واتساب</a>
+            </div>
+        @endif
         <div class="grid gap-6 lg:grid-cols-[1.25fr_.75fr] lg:items-stretch">
             <div class="overflow-hidden rounded-2xl bg-emerald-900 p-6 text-white shadow-sm md:p-8">
                 <div class="flex max-w-2xl flex-col gap-5">
