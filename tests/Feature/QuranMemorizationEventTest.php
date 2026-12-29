@@ -42,7 +42,7 @@ test('quran memorization migration creates only an interest-open event with conf
         ->and($event->priceTiers()->count())->toBe(0)
         ->and($event->paymentPlans()->count())->toBe(0)
         ->and($event->description_html)->not->toContain('بعد صلاة العصر', 'السعة الصفرية', 'لم تعتمد أيضًا امتيازات التسجيل المبكر')
-        ->and($event->description_html)->toContain('١٢٠ مقعدًا', 'أول ٤٠ مسجّلًا عند فتح التسجيل لهم الأولوية في طرح الأسئلة', 'من الصف السابع إلى الصف الثاني عشر', 'إبداء الاهتمام مجاني بلا التزام', 'رسوم الاشتراك في الدورة معتمدة: 4.900 ريال عُماني', 'اسم وليّ الأمر، ورقمه، واسم ابنه، وصفّه الدراسي', 'كتيب عملي (مطبوع وPDF)', 'أكمل يوم ابنك في بيرحاء (إضافات اختيارية بعد التسجيل)', 'هل سيحفظ القرآن في هذه الدورة؟');
+        ->and($event->description_html)->toContain('المعيار هو الصف الدراسي، لا العمر.', '٩:٠٠ – ١٠:٤٥: الجزء الأول.', 'الساعة ٩:٠٠ صباحًا.', 'لأول ٤٠ مسجّلًا.', 'رسوم الدورة ٤٫٩٠٠ ريالات عُمانية لكل مشارك، ولا خصم عليها.', 'هل سيحفظ القرآن في هذه الدورة؟');
 });
 
 test('salma can read the rich course description and express interest without creating a booking', function () {
@@ -102,6 +102,30 @@ test('quran event seed is idempotent and rollback retains edits and recorded int
     expect(DB::table('events')->where('slug', $event->slug)->count())->toBe(1)
         ->and($event->refresh()->excerpt)->toBe('تعديل إدارة الفعالية')
         ->and(EventInterest::query()->whereBelongsTo($event)->count())->toBe(1);
+});
+
+test('approved course details retain every existing FAQ byte and preserve operational state on repeated runs', function (): void {
+    $event = Event::query()->where('slug', 'quran-memorization-2027')->firstOrFail();
+    $anchor = '<h3>١. ولدي بدأ بالحفظ، ولكنه لم يكمل.</h3>';
+    $original = file_get_contents(database_path('migrations/2026_12_28_172500_seed_quran_memorization_2027_event.php'));
+    $before = str($original)->after($anchor)->before("\nHTML,")->prepend($anchor)->toString();
+    $after = str($event->description_html)->after($anchor)->prepend($anchor)->toString();
+    expect(trim($after))->toBe(trim($before))->and(substr_count($after, '<h3>'))->toBe(16);
+
+    $event->update(['seat_capacity' => 121, 'enrollment_status' => EventEnrollmentStatus::BookingOpen]);
+    $approved = $event->description_html;
+    $migration = require database_path('migrations/2026_12_29_210000_update_quran_course_description.php');
+    $migration->up();
+    $migration->down();
+    $migration->up();
+
+    expect($event->refresh()->description_html)->toBe($approved)
+        ->and($event->seat_capacity)->toBe(121)
+        ->and($event->enrollment_status)->toBe(EventEnrollmentStatus::BookingOpen);
+
+    $event->update(['description_html' => '<p>Staff content.</p>']);
+    expect(fn () => $migration->up())->toThrow(RuntimeException::class);
+    expect($event->refresh()->description_html)->toBe('<p>Staff content.</p>');
 });
 
 test('public and UChat event discovery report and order by marketing priority without including draft events', function (): void {
