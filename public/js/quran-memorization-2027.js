@@ -28,6 +28,9 @@
         sticky.hidden = [...visible.values()].some(Boolean);
     });
 
+    const video = document.querySelector('.course-film video');
+    if (video) observer.observe(video);
+
     for (const link of actionable) {
         observer.observe(link);
     }
