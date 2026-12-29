@@ -64,6 +64,10 @@ class EventInfolist
                                             ->label(__('admin.fields.minimum_age')),
                                         TextEntry::make('maximum_age')
                                             ->label(__('admin.fields.maximum_age')),
+                                        TextEntry::make('event_date')
+                                            ->label('تاريخ الفعالية')
+                                            ->date()
+                                            ->placeholder('-'),
                                         TextEntry::make('starts_at')
                                             ->label(__('admin.fields.starts_at'))
                                             ->dateTime()

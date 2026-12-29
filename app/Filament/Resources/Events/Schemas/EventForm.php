@@ -14,6 +14,7 @@ use App\Support\Money\MoneyFactory;
 use App\Support\ParticipantExtraFields;
 use Brick\Money\Money;
 use Closure;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -138,6 +139,9 @@ class EventForm
                                 ->numeric()
                                 ->minValue(1)
                                 ->default(16),
+                            DatePicker::make('event_date')
+                                ->label('تاريخ الفعالية')
+                                ->helperText('يمكن تحديد التاريخ حتى لو لم تعتمد ساعة بدء الفعالية.'),
                             DateTimePicker::make('starts_at')
                                 ->label(__('admin.fields.starts_at')),
                             DateTimePicker::make('ends_at')

@@ -48,6 +48,8 @@ class UchatEventResource extends JsonResource
             'description_html' => $this->when($request->routeIs('api.v1.integrations.uchat.events.show'), fn () => $this->description_html),
             'contract_terms_html' => $this->when($request->routeIs('api.v1.integrations.uchat.events.show'), fn () => $this->contract_terms_html),
             'location' => $this->location,
+            'event_date' => $this->event_date?->toDateString(),
+            'schedule_text' => $this->schedule_text,
             'starts_at' => $this->starts_at?->toJSON(),
             'ends_at' => $this->ends_at?->toJSON(),
             'minimum_age' => $this->minimum_age,
