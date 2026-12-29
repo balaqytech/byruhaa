@@ -447,9 +447,10 @@ test('event REST endpoints expose active price tiers with their remaining seats'
     $data = $response->json('data');
 
     expect(array_keys($data))->toBe([
-        'id', 'name', 'slug', 'type', 'status', 'enrollment_status', 'enrollment_status_label',
-        'can_express_interest', 'can_book', 'primary_action', 'excerpt', 'description_html', 'contract_terms_html',
-        'location', 'starts_at', 'ends_at',
+        'id', 'name', 'slug', 'priority', 'type', 'status', 'enrollment_status', 'enrollment_status_label',
+        'can_express_interest', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade',
+        'can_book', 'primary_action', 'excerpt', 'description_html', 'contract_terms_html',
+        'location', 'event_date', 'schedule_text', 'starts_at', 'ends_at',
         'minimum_age', 'maximum_age', 'seat_capacity', 'remaining_seats', 'price', 'currency',
         'price_tiers', 'available_discounts', 'payment_plans', 'created_at', 'updated_at',
     ]);

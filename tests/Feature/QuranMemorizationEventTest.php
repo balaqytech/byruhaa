@@ -30,17 +30,19 @@ test('quran memorization migration creates only an interest-open event with conf
         ->and($event->interest_requires_student)->toBeTrue()
         ->and($event->interest_minimum_grade)->toBe(7)
         ->and($event->interest_maximum_grade)->toBe(12)
-        ->and($event->schedule_text)->toContain('٦ يناير ٢٠٢٧')
-        ->and($event->starts_at)->toBeNull()
-        ->and($event->ends_at)->toBeNull()
-        ->and($event->seat_capacity)->toBe(0)
+        ->and($event->schedule_text)->toContain('٦ يناير ٢٠٢٧', 'من التاسعة ضحى إلى الواحدة ظهرًا')
+        ->and($event->starts_at?->toIso8601String())->toBe('2027-01-06T05:00:00+00:00')
+        ->and($event->ends_at?->toIso8601String())->toBe('2027-01-06T09:00:00+00:00')
+        ->and($event->seat_capacity)->toBe(120)
+        ->and($event->priority)->toBe(100)
         ->and($event->price_baisa)->toBe(4900)
         ->and($event->contract_terms_html)->toBeNull()
         ->and($event->booking_approval_mode)->toBeNull()
         ->and($event->discounts()->count())->toBe(0)
         ->and($event->priceTiers()->count())->toBe(0)
         ->and($event->paymentPlans()->count())->toBe(0)
-        ->and($event->description_html)->toContain('من الصف السابع إلى الصف الثاني عشر', 'إبداء الاهتمام مجاني بلا التزام', 'رسوم الاشتراك في الدورة معتمدة: 4.900 ريال عُماني', 'اسم وليّ الأمر، ورقمه، واسم ابنه، وصفّه الدراسي', 'كتيب عملي (مطبوع وPDF)', 'أكمل يوم ابنك في بيرحاء (خيارات قيد الدراسة)', 'هل سيحفظ القرآن في هذه الدورة؟');
+        ->and($event->description_html)->not->toContain('بعد صلاة العصر', 'السعة الصفرية', 'لم تعتمد أيضًا امتيازات التسجيل المبكر')
+        ->and($event->description_html)->toContain('١٢٠ مقعدًا', 'أول ٤٠ مسجّلًا عند فتح التسجيل لهم الأولوية في طرح الأسئلة', 'من الصف السابع إلى الصف الثاني عشر', 'إبداء الاهتمام مجاني بلا التزام', 'رسوم الاشتراك في الدورة معتمدة: 4.900 ريال عُماني', 'اسم وليّ الأمر، ورقمه، واسم ابنه، وصفّه الدراسي', 'كتيب عملي (مطبوع وPDF)', 'أكمل يوم ابنك في بيرحاء (إضافات اختيارية بعد التسجيل)', 'هل سيحفظ القرآن في هذه الدورة؟');
 });
 
 test('salma can read the rich course description and express interest without creating a booking', function () {
@@ -54,6 +56,11 @@ test('salma can read the rich course description and express interest without cr
         ->assertJsonPath('data.can_express_interest', true)
         ->assertJsonPath('data.can_book', false)
         ->assertJsonPath('data.price_baisa', 4900)
+        ->assertJsonPath('data.priority', 100)
+        ->assertJsonPath('data.seat_capacity', 120)
+        ->assertJsonPath('data.remaining_seats', 120)
+        ->assertJsonPath('data.starts_at', '2027-01-06T05:00:00.000000Z')
+        ->assertJsonPath('data.ends_at', '2027-01-06T09:00:00.000000Z')
         ->assertJsonPath('data.primary_action.type', 'express_interest')
         ->assertJsonPath('data.contract_terms_html', null);
 
@@ -95,4 +102,25 @@ test('quran event seed is idempotent and rollback retains edits and recorded int
     expect(DB::table('events')->where('slug', $event->slug)->count())->toBe(1)
         ->and($event->refresh()->excerpt)->toBe('تعديل إدارة الفعالية')
         ->and(EventInterest::query()->whereBelongsTo($event)->count())->toBe(1);
+});
+
+test('public and UChat event discovery report and order by marketing priority without including draft events', function (): void {
+    $early = Event::factory()->create(['priority' => 200, 'starts_at' => '2027-02-01 08:00:00', 'status' => EventStatus::Published]);
+    $later = Event::factory()->create(['priority' => 200, 'starts_at' => '2027-02-02 08:00:00', 'status' => EventStatus::Published]);
+    $ordinary = Event::factory()->create(['status' => EventStatus::Published, 'starts_at' => '2027-01-01 08:00:00']);
+    $draft = Event::factory()->create(['priority' => 999, 'status' => EventStatus::Draft]);
+
+    expect($ordinary->priority)->toBe(0);
+    foreach (['/api/v1/events', '/api/v1/integrations/uchat/events'] as $url) {
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('data.0.slug', $early->slug)
+            ->assertJsonPath('data.0.priority', 200)
+            ->assertJsonPath('data.1.slug', $later->slug)
+            ->assertJsonPath('data.2.slug', 'quran-memorization-2027')
+            ->assertJsonMissing(['slug' => $draft->slug]);
+        $this->getJson($url.'/'.$ordinary->slug)
+            ->assertOk()
+            ->assertJsonPath('data.priority', 0);
+    }
 });

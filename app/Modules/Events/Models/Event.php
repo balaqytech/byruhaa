@@ -48,13 +48,14 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property Carbon|null $ends_at
  * @property int $minimum_age
  * @property int $maximum_age
+ * @property int $priority
  * @property int $seat_capacity
  * @property int $price_baisa
  * @property string $currency
  * @property-read Money $price
  * @property-read Collection<int, Discount> $availableDiscounts
  */
-#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'participant_extra_fields', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade', 'interest_extra_fields', 'location', 'schedule_text', 'event_date', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
+#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'priority', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'participant_extra_fields', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade', 'interest_extra_fields', 'location', 'schedule_text', 'event_date', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
 class Event extends Model implements AuditableContract
 {
     /** @use HasFactory<EventFactory> */
@@ -69,6 +70,7 @@ class Event extends Model implements AuditableContract
         'type',
         'status',
         'enrollment_status',
+        'priority',
         'landing_page_key',
         'interest_requires_student',
         'interest_minimum_grade',
@@ -97,6 +99,7 @@ class Event extends Model implements AuditableContract
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'priority' => 0,
         'price_baisa' => 0,
         'currency' => 'OMR',
         'interest_requires_student' => false,
@@ -106,6 +109,11 @@ class Event extends Model implements AuditableContract
     protected static function booted(): void
     {
         static::saving(function (Event $event): void {
+            $priority = filter_var($event->getAttributes()['priority'] ?? null, FILTER_VALIDATE_INT);
+            if ($priority === false || $priority < 0 || $priority > 1000) {
+                throw ValidationException::withMessages(['priority' => 'أولوية التسويق يجب أن تكون عدداً صحيحاً من 0 إلى 1000.']);
+            }
+
             $minimumGrade = $event->interest_minimum_grade ?? 1;
             $maximumGrade = $event->interest_maximum_grade ?? 12;
             if ($minimumGrade < 1 || $maximumGrade > 12 || $minimumGrade > $maximumGrade) {
@@ -280,6 +288,7 @@ class Event extends Model implements AuditableContract
             'ends_at' => 'datetime',
             'minimum_age' => 'integer',
             'maximum_age' => 'integer',
+            'priority' => 'integer',
             'seat_capacity' => 'integer',
             'price' => MoneyBaisaCast::of('price_baisa'),
             'price_baisa' => 'integer',

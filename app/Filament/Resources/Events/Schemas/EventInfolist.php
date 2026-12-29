@@ -34,6 +34,7 @@ class EventInfolist
                                             ->label(__('admin.fields.status'))
                                             ->badge(),
                                         TextEntry::make('enrollment_status')->label('حالة التسجيل')->badge(),
+                                        TextEntry::make('priority')->label('أولوية التسويق'),
                                         TextEntry::make('type')
                                             ->label(__('admin.fields.type'))
                                             ->badge(),

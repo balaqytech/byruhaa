@@ -1,6 +1,6 @@
 # دليل تكامل UChat — Events وCustomers وStore
 
-تحديث: 29 أكتوبر 2026. هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
+تحديث: 29 ديسمبر 2026 (إصدار 1.16.4). هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
 
 ## 1. بدء الربط
 
@@ -174,7 +174,9 @@ POST /account/deletion-requests
 
 الإنشاء يعيد `201`، والتكرار لنفس Customer وEvent يعيد `200` ونفس Interest. اقرأوه أوانسحبوا منه باستخدام `GET /event-interests?event_slug=winter-camp` أو`DELETE` بالـquery نفسه. لا ترسلوا phone أوemail في payload؛ الهوية من Header.
 
-تضيف موارد قائمة وتفاصيل الفعاليات أيضًا `event_date` (تاريخ ميلادي بصيغة `YYYY-MM-DD` أو null) و`schedule_text` (نص الموعد أو null). قد يكون التاريخ معتمدًا دون ساعة محددة؛ مثال دورة القرآن: `event_date: "2027-01-06"`، `schedule_text: "الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر."`، و`starts_at: null`. لا تفسر التاريخ كمنتصف الليل.
+تضيف موارد قائمة وتفاصيل الفعاليات أيضًا `event_date` (تاريخ ميلادي بصيغة `YYYY-MM-DD` أو null) و`schedule_text` (نص الموعد أو null). قد يكون التاريخ معتمدًا دون ساعة محددة؛ مثال دورة القرآن: `event_date: "2027-01-06"`، `schedule_text: "الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا."`، و`starts_at: "2027-01-06T05:00:00.000000Z"`، و`ends_at: "2027-01-06T09:00:00.000000Z"` (توقيت سلطنة عُمان 09:00–13:00). السعة 120، والتسجيل يبقى إبداء اهتمام فقط. لا تفسر التاريخ كمنتصف الليل.
+
+من إصدار 1.16.4 يضاف `priority` (عدد صحيح من 0 إلى 1000؛ الافتراضي 0) في قائمة وتفاصيل الفعاليات العامة وUChat. الأكبر أعلى أولوية تسويقية. ترتيب القائمة تنازليًا بالأولوية ثم موعد البدء تصاعديًا ثم ID تصاعديًا مع استمرار مرشحات النشر وحالة التسجيل. لا يعني قيمة الأولوية أن الحجز مفتوح؛ تحققوا من `can_book` و`can_express_interest`. دورة القرآن تبدأ بقيمة 100 ويمكن للإدارة تعديلها.
 
 ### تسجيل الاهتمام بالطالب (Student Interest)
 
@@ -240,7 +242,7 @@ POST /account/deletion-requests
 `actor` و`domain` يبقيان مرتبطين بإعداد outbound events الحالي. سحب الاهتمام يحافظ على سلوك DELETE السابق ولا ينتج حدثًا إضافيًا؛ اقرأ الحالة من GET عند الحاجة.
 
 
-### أمثلة العقود — إصدار التوثيق 1.16.3 (يتوافق مع التنفيذ 1.16.2)
+### أمثلة العقود — إصدار التوثيق 1.16.4 (يتوافق مع التنفيذ 1.16.4)
 
 ملف Postman Collection المرفق في جذر المستودع `byruha_api_v1.postman_collection.json` يحتوي أمثلة Responses محفوظة لجميع المسارات أدناه. أمثلة تعليمية فقط، دون أي أسرار أو طلبات Webhook قابلة للتنفيذ.
 
@@ -508,7 +510,7 @@ Enable BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED independently of access to the admi
 | Event | Domain and behavior |
 | --- | --- |
 | booking.approved / booking.cancelled | events; shared approval or cancellation path, including admin/API. A rejected booking is booking.cancelled with data.booking.status = rejected; it is not a cancellation of an approved booking. Internal review notes are not copied. |
-| event.updated | events; operational changed_fields under data plus a post-change event snapshot, including state, enrollment, dates, capacity, prices and discounts; no participant fields or contract HTML. Covers the Filament event editor (including price tiers) and event-specific discount changes. No-op edits do not create a delivery. |
+| event.updated | events; operational changed_fields under data plus a post-change event snapshot, including state, enrollment, dates, capacity, prices, discounts and priority; no participant fields or contract HTML. Covers the Filament event editor (including price tiers) and event-specific discount changes. A priority-only edit adds `priority` to `data.changed_fields` and returns the new integer under `data.event.priority`; no-op edits do not create a delivery. |
 | refund.created | events for the supported staff booking-payment action; includes the pending or manual_required state, amount in baisa, currency and references. When the same refund progresses from pending to manual_required, a new delivery is sent for that state. Correlate by refund reference and apply updates idempotently; transport arrival can be out of order. Completion remains payment.refunded. |
 | store.order.{status} / store.refund.{status} | coffee; use the existing events. No duplicate order.status_changed alias. |
 
