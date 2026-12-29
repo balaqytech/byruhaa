@@ -174,6 +174,8 @@ POST /account/deletion-requests
 
 الإنشاء يعيد `201`، والتكرار لنفس Customer وEvent يعيد `200` ونفس Interest. اقرأوه أوانسحبوا منه باستخدام `GET /event-interests?event_slug=winter-camp` أو`DELETE` بالـquery نفسه. لا ترسلوا phone أوemail في payload؛ الهوية من Header.
 
+تضيف موارد قائمة وتفاصيل الفعاليات أيضًا `event_date` (تاريخ ميلادي بصيغة `YYYY-MM-DD` أو null) و`schedule_text` (نص الموعد أو null). قد يكون التاريخ معتمدًا دون ساعة محددة؛ مثال دورة القرآن: `event_date: "2027-01-06"`، `schedule_text: "الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ بعد صلاة العصر."`، و`starts_at: null`. لا تفسر التاريخ كمنتصف الليل.
+
 ### تسجيل الاهتمام بالطالب (Student Interest)
 
 يظل Interest واحدًا لكل ولي أمر وفعالية. قد يحتوي على عدة طلاب، ولا ينشئ Booking أو Family Member أو Payment.

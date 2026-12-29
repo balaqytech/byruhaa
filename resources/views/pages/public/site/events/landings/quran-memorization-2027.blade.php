@@ -7,7 +7,7 @@
     $title = 'كيف أحفظ القرآن؟ | دورة عملية مع أبي بلج';
     $metaDescription = 'دورة عملية في مخيم بيرحاء بإبراء، للذكور من الصف السابع إلى الثاني عشر، يخرج منها ابنك بخطة للحفظ والمراجعة صمّمها بنفسه.';
     $interestOpen = $event->canExpressInterest() && $event->enrollment_status === \App\Enums\EventEnrollmentStatus::InterestOpen;
-    $scheduleText = $event->schedule_text ?: 'يُعلن الموعد عند اعتماده.';
+    $scheduleText = $event->schedule_text ?: ($event->event_date?->locale('ar')->translatedFormat('l j F Y') ?? 'يُعلن الموعد عند اعتماده.');
     $feeAmount = \App\Support\Money\MoneyFactory::formatMinorUnits($event->price_baisa, $event->currency);
     $feeCurrency = $event->currency === 'OMR' ? 'ريال عُماني' : $event->currency;
     $priceText = $feeAmount.' '.($event->currency === 'OMR' ? 'ر.ع.' : $event->currency);

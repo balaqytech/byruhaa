@@ -33,6 +33,9 @@ class EventResource extends JsonResource
             'enrollment_status' => $this->enrollment_status->value,
             'enrollment_status_label' => $this->enrollment_status->getLabel(),
             'can_express_interest' => $this->canExpressInterest(),
+            'interest_requires_student' => $this->interest_requires_student,
+            'interest_minimum_grade' => $this->interest_minimum_grade ?? 1,
+            'interest_maximum_grade' => $this->interest_maximum_grade ?? 12,
             'can_book' => $this->canBook(),
             'primary_action' => match (true) {
                 $this->canBook() => ['type' => 'book', 'label' => 'احجز الآن'],
@@ -43,6 +46,8 @@ class EventResource extends JsonResource
             'description_html' => $this->when($request->routeIs('api.v1.events.show'), fn () => $this->description_html),
             'contract_terms_html' => $this->when($request->routeIs('api.v1.events.show'), fn () => $this->contract_terms_html),
             'location' => $this->location,
+            'event_date' => $this->event_date?->toDateString(),
+            'schedule_text' => $this->schedule_text,
             'starts_at' => $this->starts_at?->toJSON(),
             'ends_at' => $this->ends_at?->toJSON(),
             'minimum_age' => $this->minimum_age,
