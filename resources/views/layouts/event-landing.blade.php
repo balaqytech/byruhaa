@@ -26,7 +26,11 @@
 <body class="{{ $bodyClass ?? 'min-h-screen antialiased' }}">
     @yield('content')
 
-    <x-whatsapp-floating-button />
+    @isset($floatingWhatsappUrl)
+        <x-whatsapp-floating-button :whatsapp-url="$floatingWhatsappUrl" />
+    @else
+        <x-whatsapp-floating-button />
+    @endisset
 
     @stack('scripts')
 </body>

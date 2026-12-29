@@ -11,6 +11,12 @@
             <span>احجز الآن</span>
             <x-hugeicon name="ticket-01" class="text-lg" />
         </a>
+    @elseif ($event->landing_page_key === 'quran-memorization-2027' && $event->canExpressInterest())
+        <a href="{{ route('events.show', $event) }}#course-interest"
+            class="{{ $buttonClass }} whitespace-nowrap overflow-visible shrink-0 min-w-max">
+            <span>سجّل اهتمامك</span>
+            <x-hugeicon name="user-heart-02" class="text-lg" />
+        </a>
     @elseif ($event->landing_page_key === 'rabbaniyeen-v1' && $event->canExpressInterest())
         <a href="{{ route('events.show', $event) }}#sajjil"
             class="{{ $buttonClass }} whitespace-nowrap overflow-visible shrink-0 min-w-max">
