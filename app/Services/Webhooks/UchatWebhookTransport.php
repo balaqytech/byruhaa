@@ -109,7 +109,15 @@ class UchatWebhookTransport
 
             try {
                 $delivery->forceFill(['status' => WebhookDeliveryStatus::Queued, 'queued_at' => now(), 'final_failed_at' => null])->save();
-                $call->uuid($delivery->uuid)->url($url)->payload($delivery->dispatch_payload)
+                $payload = $delivery->dispatch_payload;
+                if (str_starts_with($delivery->event, 'interest.') && is_array(data_get($payload, 'data.interest.students'))) {
+                    // JSON casts deserialize empty objects as arrays. Restore the wire contract.
+                    foreach ($payload['data']['interest']['students'] as &$student) {
+                        $student['additional_data'] = (object) ($student['additional_data'] ?? []);
+                    }
+                    unset($student);
+                }
+                $call->uuid($delivery->uuid)->url($url)->payload($payload)
                     ->withHeaders(['Authorization' => 'Bearer '.$bearer])->useSecret($secret)
                     ->onQueue(config('byruhaa.webhooks.queue', 'default'))
                     ->timeoutInSeconds((int) config('byruhaa.webhooks.timeout', 10))

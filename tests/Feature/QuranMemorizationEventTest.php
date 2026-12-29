@@ -27,6 +27,9 @@ test('quran memorization migration creates only an interest-open event with conf
         ->and($event->landing_page_key)->toBe('quran-memorization-2027')
         ->and($event->canExpressInterest())->toBeTrue()
         ->and($event->canBook())->toBeFalse()
+        ->and($event->interest_requires_student)->toBeTrue()
+        ->and($event->interest_minimum_grade)->toBe(7)
+        ->and($event->interest_maximum_grade)->toBe(12)
         ->and($event->schedule_text)->toContain('٦ يناير ٢٠٢٧')
         ->and($event->starts_at)->toBeNull()
         ->and($event->ends_at)->toBeNull()
@@ -56,7 +59,7 @@ test('salma can read the rich course description and express interest without cr
 
     $this->putJson('/api/v1/integrations/uchat/event-interests', ['event_slug' => $event->slug, 'contact_consent' => false])
         ->assertUnprocessable();
-    $this->putJson('/api/v1/integrations/uchat/event-interests', ['event_slug' => $event->slug, 'contact_consent' => true, 'preferred_contact_channel' => 'whatsapp'])
+    $this->putJson('/api/v1/integrations/uchat/event-interests', ['event_slug' => $event->slug, 'contact_consent' => true, 'preferred_contact_channel' => 'whatsapp', 'student_name' => 'طالب تجريبي', 'student_grade' => 7])
         ->assertCreated()
         ->assertJsonPath('data.event.slug', $event->slug);
 

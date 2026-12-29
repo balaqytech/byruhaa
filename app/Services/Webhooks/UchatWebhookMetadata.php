@@ -22,7 +22,7 @@ class UchatWebhookMetadata
             isset($payload['domain']) => (string) $payload['domain'],
             str_starts_with($event, 'store.') => 'coffee',
             str_starts_with($event, 'wallet.') || isset($payload['data']['wallet_top_up']) => 'wallet',
-            str_starts_with($event, 'booking.'), str_starts_with($event, 'event.'), $event === 'interest.created',
+            str_starts_with($event, 'booking.'), str_starts_with($event, 'event.'), str_starts_with($event, 'interest.'),
             isset($payload['data']['booking']), $event === 'payment.paid' => 'events',
             str_starts_with($event, 'customer.'), str_starts_with($event, 'minor.') => 'identity',
             default => 'finance',

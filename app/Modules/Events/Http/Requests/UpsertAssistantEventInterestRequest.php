@@ -23,6 +23,10 @@ class UpsertAssistantEventInterestRequest extends UchatRequest
             'contact_consent' => ['required', 'accepted'],
             'preferred_contact_channel' => ['nullable', Rule::in(['whatsapp', 'phone', 'email'])],
             'source_reference' => ['nullable', 'string', 'max:255'],
+            'student_id' => ['nullable', 'integer', 'min:1'],
+            'student_name' => ['nullable', 'string', 'max:255'],
+            'student_grade' => ['nullable'],
+            'additional_data' => ['nullable', 'array', 'max:10'],
         ];
     }
 

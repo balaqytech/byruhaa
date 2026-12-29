@@ -23,6 +23,10 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
 /**
+ * @property bool $interest_requires_student
+ * @property int|null $interest_minimum_grade
+ * @property int|null $interest_maximum_grade
+ * @property array<int, array<string, mixed>>|null $interest_extra_fields
  * @property int $id
  * @property string $name
  * @property string $slug
@@ -49,7 +53,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property-read Money $price
  * @property-read Collection<int, Discount> $availableDiscounts
  */
-#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'participant_extra_fields', 'location', 'schedule_text', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
+#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'participant_extra_fields', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade', 'interest_extra_fields', 'location', 'schedule_text', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
 class Event extends Model implements AuditableContract
 {
     /** @use HasFactory<EventFactory> */
@@ -65,6 +69,10 @@ class Event extends Model implements AuditableContract
         'status',
         'enrollment_status',
         'landing_page_key',
+        'interest_requires_student',
+        'interest_minimum_grade',
+        'interest_maximum_grade',
+        'interest_extra_fields',
         'subtitle',
         'excerpt',
         'location',
@@ -89,12 +97,18 @@ class Event extends Model implements AuditableContract
     protected $attributes = [
         'price_baisa' => 0,
         'currency' => 'OMR',
+        'interest_requires_student' => false,
         'enrollment_status' => EventEnrollmentStatus::BookingOpen->value,
     ];
 
     protected static function booted(): void
     {
         static::saving(function (Event $event): void {
+            $minimumGrade = $event->interest_minimum_grade ?? 1;
+            $maximumGrade = $event->interest_maximum_grade ?? 12;
+            if ($minimumGrade < 1 || $maximumGrade > 12 || $minimumGrade > $maximumGrade) {
+                throw ValidationException::withMessages(['interest_minimum_grade' => 'نطاق الصفوف غير صالح.']);
+            }
             if (! $event->exists) {
                 return;
             }
@@ -254,6 +268,10 @@ class Event extends Model implements AuditableContract
             'enrollment_status' => EventEnrollmentStatus::class,
             'type' => EventType::class,
             'participant_extra_fields' => 'array',
+            'interest_requires_student' => 'boolean',
+            'interest_minimum_grade' => 'integer',
+            'interest_maximum_grade' => 'integer',
+            'interest_extra_fields' => 'array',
             'card_topics' => 'array',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',

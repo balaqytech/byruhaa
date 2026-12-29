@@ -293,6 +293,15 @@ class ByruhaaWebhookSender
         );
     }
 
+    public function sendInterestUpdated(EventInterest $interest): void
+    {
+        $this->transport->record(
+            $interest,
+            $this->events->interestPayload($interest, now(), 'interest.updated'),
+            deliveryKey: 'student-revision:'.$interest->student_data_revision,
+        );
+    }
+
     public function sendBookingCreated(Booking $booking): void
     {
         $url = $this->webhookUrl('booking_created_url');
