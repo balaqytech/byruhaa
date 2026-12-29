@@ -478,6 +478,221 @@
       "name": "Account",
       "item": [
         {
+          "name": "Request customer magic link (WhatsApp delivery only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ولي أمر تجريبي\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/integrations/uchat/account/magic-link",
+            "description": "Passwordless 1.16.4: request private WhatsApp magic-link delivery using Bearer and actual sender X-WhatsApp-Phone. Name is optional and prefilled only after verified signup. 202 accepted is not delivery or account creation. No link/password/customer ID is returned. Confirm through customer browser, then GET /account and PUT /event-interests as appropriate. Do not retry until requested and rate limit passes. Dedicated webhook setup in docs/integrations/uchat.md.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{uchat_api_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "202 — accepted (not delivered, account still requires confirmation)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"ولي أمر تجريبي\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/account/magic-link",
+                "description": "Passwordless 1.16.4: request private WhatsApp magic-link delivery using Bearer and actual sender X-WhatsApp-Phone. Name is optional and prefilled only after verified signup. 202 accepted is not delivery or account creation. No link/password/customer ID is returned. Confirm through customer browser, then GET /account and PUT /event-interests as appropriate. Do not retry until requested and rate limit passes. Dedicated webhook setup in docs/integrations/uchat.md.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"status\": \"accepted\"\n  }\n}"
+            },
+            {
+              "name": "429 — phone or integration rate limited",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"ولي أمر تجريبي\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/account/magic-link",
+                "description": "Passwordless 1.16.4: request private WhatsApp magic-link delivery using Bearer and actual sender X-WhatsApp-Phone. Name is optional and prefilled only after verified signup. 202 accepted is not delivery or account creation. No link/password/customer ID is returned. Confirm through customer browser, then GET /account and PUT /event-interests as appropriate. Do not retry until requested and rate limit passes. Dedicated webhook setup in docs/integrations/uchat.md.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"rate_limited\",\n  \"message\": \"يرجى الانتظار قبل طلب رابط جديد.\"\n}"
+            },
+            {
+              "name": "503 — disabled, unavailable or delivery failed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"ولي أمر تجريبي\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/account/magic-link",
+                "description": "Passwordless 1.16.4: request private WhatsApp magic-link delivery using Bearer and actual sender X-WhatsApp-Phone. Name is optional and prefilled only after verified signup. 202 accepted is not delivery or account creation. No link/password/customer ID is returned. Confirm through customer browser, then GET /account and PUT /event-interests as appropriate. Do not retry until requested and rate limit passes. Dedicated webhook setup in docs/integrations/uchat.md.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"magic_link_unavailable\",\n  \"message\": \"تعذر إرسال رابط التحقق الآن. حاول لاحقًا.\"\n}"
+            }
+          ]
+        },
+        {
           "name": "Create customer",
           "request": {
             "method": "POST",
@@ -3483,7 +3698,7 @@
     },
     {
       "name": "Webhook reference (non-executable examples)",
-      "description": "Reference only — no runnable outbound requests. All values are illustrative. Same configured UCHAT_WEBHOOK_URL, Authorization Bearer UCHAT_WEBHOOK_BEARER_TOKEN and Signature (HMAC SHA-256 over exact raw JSON body). Deduplicate by environment and delivery_id; retain highest student_data_revision per interest.id. Actor/domain only when BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED=true. No webhook on identical retry or DELETE.\n\n### interest.created\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 501,\n  \"event\": \"interest.created\",\n  \"occurred_at\": \"2026-12-29T08:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 1,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 502,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        },\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 2,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n\n### event.updated (priority-only staff edit)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 503,\n  \"event\": \"event.updated\",\n  \"occurred_at\": \"2026-12-29T12:15:00.000000Z\",\n  \"customer_phone\": null,\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"admin\",\n    \"name\": \"مسؤول تجريبي\"\n  },\n  \"data\": {\n    \"changed_fields\": [\n      \"priority\"\n    ],\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"priority\": 250,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"discounts\": []\n    }\n  }\n}\n```\n",
+      "description": "Reference only — no runnable outbound requests. All values are illustrative. Same configured UCHAT_WEBHOOK_URL, Authorization Bearer UCHAT_WEBHOOK_BEARER_TOKEN and Signature (HMAC SHA-256 over exact raw JSON body). Deduplicate by environment and delivery_id; retain highest student_data_revision per interest.id. Actor/domain only when BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED=true. No webhook on identical retry or DELETE.\n\n### interest.created\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 501,\n  \"event\": \"interest.created\",\n  \"occurred_at\": \"2026-12-29T08:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 1,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 502,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        },\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 2,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n\n### event.updated (priority-only staff edit)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 503,\n  \"event\": \"event.updated\",\n  \"occurred_at\": \"2026-12-29T12:15:00.000000Z\",\n  \"customer_phone\": null,\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"admin\",\n    \"name\": \"مسؤول تجريبي\"\n  },\n  \"data\": {\n    \"changed_fields\": [\n      \"priority\"\n    ],\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"priority\": 250,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"discounts\": []\n    }\n  }\n}\n```\n\n### customer.magic_link.requested (private delivery workflow only; never log or pass to model)\n\nDedicated HTTPS URL, distinct private Bearer and HMAC-SHA256 Signature over raw JSON; stable UUID delivery id. Send full link including fragment only to customer_phone; 2xx after accepting WhatsApp send. Invalid illustrative link only. Do not route to common UChat reporting webhook.\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": \"befc1fbc-a869-479a-8665-5f79498df016\",\n  \"event\": \"customer.magic_link.requested\",\n  \"domain\": \"identity\",\n  \"occurred_at\": \"2026-12-29T13:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"data\": {\n    \"verification\": {\n      \"url\": \"https://example.invalid/customer/magic-link/confirm#EXAMPLE-NOT-A-VALID-TOKEN\",\n      \"expires_at\": \"2026-12-29T13:10:00.000000Z\"\n    }\n  }\n}\n```\n",
       "item": []
     }
   ]

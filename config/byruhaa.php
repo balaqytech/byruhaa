@@ -47,6 +47,13 @@ return [
         'staff_user_id' => (int) env('BYRUHAA_ADMIN_INTEGRATION_STAFF_USER_ID', 0),
     ],
 
+    'customer_magic_links' => [
+        'enabled' => filter_var(env('CUSTOMER_MAGIC_LINK_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'webhook_url' => env('CUSTOMER_MAGIC_LINK_WEBHOOK_URL'),
+        'webhook_bearer_token' => env('CUSTOMER_MAGIC_LINK_WEBHOOK_BEARER_TOKEN'),
+        'webhook_signing_secret' => env('CUSTOMER_MAGIC_LINK_WEBHOOK_SIGNING_SECRET'),
+    ],
+
     'uchat' => [
         'api_token' => env('UCHAT_API_TOKEN'),
         'webhook_url' => env('UCHAT_WEBHOOK_URL'),

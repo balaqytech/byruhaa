@@ -30,6 +30,9 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $wilaya
  * @property string|null $area
  * @property Carbon|null $email_verified_at
+ * @property bool $passwordless_only
+ * @property Carbon|null $passwordless_consented_at
+ * @property string|null $passwordless_consent_version
  * @property string $password
  * @property array<string, mixed>|null $additional_info
  * @property Carbon|null $created_at
@@ -57,6 +60,9 @@ class Customer extends Authenticatable
     {
         static::updating(function (Customer $customer): void {
             if ($customer->isDirty('phone_number')) {
+                if ($customer->getOriginal('passwordless_only')) {
+                    throw ValidationException::withMessages(['phone_number' => 'لا يمكن تغيير رقم حساب الدخول عبر واتساب قبل توفير مسار آمن للتحقق من الرقم الجديد.']);
+                }
                 $customer->phone_verified_at = null;
             }
         });
@@ -64,7 +70,9 @@ class Customer extends Authenticatable
 
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        $this->notify(new CustomerResetPasswordNotification($token));
+        if (! $this->passwordless_only) {
+            $this->notify(new CustomerResetPasswordNotification($token));
+        }
     }
 
     /**
@@ -170,6 +178,8 @@ class Customer extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
+            'passwordless_only' => 'boolean',
+            'passwordless_consented_at' => 'datetime',
             'password' => 'hashed',
             'additional_info' => 'array',
         ];

@@ -74,7 +74,10 @@ new #[Title('إعدادات الملف الشخصي')] class extends Component {
         <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
             <flux:input wire:model="name" :label="__('ui.fields.name')" type="text" required autofocus autocomplete="name" />
             <flux:input wire:model="email" :label="__('ui.fields.email_address')" type="email" autocomplete="email" />
-            <flux:input wire:model="phone_number" :label="__('ui.fields.phone_number')" type="tel" required autocomplete="tel" />
+            <flux:input wire:model="phone_number" :label="__('ui.fields.phone_number')" type="tel" required autocomplete="tel" :disabled="auth('customer')->user()?->passwordless_only ?? false" />
+            @if (auth('customer')->user()?->passwordless_only)
+                <flux:text>لأمان حسابك، لا يمكن تغيير رقم الدخول عبر واتساب حاليًا إلا من خلال مسار التحقق الآمن الذي سيُتاح لاحقًا.</flux:text>
+            @endif
 
             <flux:input wire:model="civil_id" :label="__('ui.fields.civil_id')" required />
             <flux:input wire:model="address" :label="__('ui.fields.address')" required />
