@@ -3,11 +3,11 @@
 namespace App\Modules\Events\Http\Controllers;
 
 use App\Enums\EventInterestSource;
-use App\Enums\EventInterestStatus;
 use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Integrations\Uchat\UchatRequest;
 use App\Modules\Events\Actions\ExpressEventInterest;
+use App\Modules\Events\Actions\WithdrawEventInterest;
 use App\Modules\Events\Http\Requests\LookupAssistantEventInterestRequest;
 use App\Modules\Events\Http\Requests\UpsertAssistantEventInterestRequest;
 use App\Modules\Events\Http\Resources\UchatEventInterestResource as EventInterestResource;
@@ -34,13 +34,13 @@ class UchatEventInterestController extends Controller
         return EventInterestResource::make($interest)->response()->setStatusCode($interest->wasRecentlyCreated ? 201 : 200);
     }
 
-    public function destroy(LookupAssistantEventInterestRequest $request): EventInterestResource
+    public function destroy(LookupAssistantEventInterestRequest $request, WithdrawEventInterest $withdraw): EventInterestResource
     {
         [$customer, $event] = $this->resolveCustomerAndEvent($request);
         $interest = EventInterest::query()->whereBelongsTo($customer)->whereBelongsTo($event)->firstOrFail();
-        $interest->update(['status' => EventInterestStatus::Withdrawn, 'withdrawn_at' => now()]);
+        $studentId = $request->validated('student_id');
 
-        return EventInterestResource::make($interest->load(['customer', 'event']));
+        return EventInterestResource::make($withdraw->execute($interest, $studentId === null ? null : (int) $studentId));
     }
 
     /** @return array{Customer, Event} */

@@ -19,6 +19,7 @@ class LookupAssistantEventInterestRequest extends UchatRequest
             'phone_number' => ['prohibited'],
             'email' => ['prohibited'],
             'event_slug' => ['required', 'string', 'max:255'],
+            'student_id' => $this->isMethod('DELETE') ? ['sometimes', 'required', 'integer', 'min:1'] : ['prohibited'],
         ];
     }
 

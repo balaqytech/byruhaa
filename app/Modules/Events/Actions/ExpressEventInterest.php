@@ -44,11 +44,14 @@ final class ExpressEventInterest
             ])->save();
 
             $changed = false;
+            if ($reactivated) {
+                $interest->students()->update(['withdrawn_at' => now()]);
+            }
             if ($studentData !== null) {
                 $studentId = $studentData['student_id'];
                 unset($studentData['student_id']);
-                $match = $interest->students()->where('identity_hash', $studentData['identity_hash'])->first();
-                $student = $studentId === null ? $match : $interest->students()->find($studentId);
+                $match = $interest->allStudents()->where('identity_hash', $studentData['identity_hash'])->first();
+                $student = $studentId === null ? $match : $interest->allStudents()->find($studentId);
 
                 if ($studentId !== null && ($student === null || ($match !== null && $match->id !== $student->id))) {
                     throw ValidationException::withMessages(['student_id' => 'الطالب المحدد غير صالح لهذا الاهتمام أو أن بياناته مكررة.']);
@@ -57,23 +60,23 @@ final class ExpressEventInterest
                 $student ??= new EventInterestStudent;
                 $studentData['additional_data'] = EventInterestFields::additionalData(
                     $event,
-                    array_key_exists('additional_data', $data) ? $data['additional_data'] : $student->additional_data
+                    array_key_exists('additional_data', $data) ? $data['additional_data'] : ($student->withdrawn_at === null ? $student->additional_data : null)
                 );
-                $student->fill($studentData);
+                $student->fill($studentData + ['withdrawn_at' => null]);
                 $changed = ! $student->exists || $student->isDirty();
                 if ($changed) {
-                    $interest->students()->save($student);
+                    $interest->allStudents()->save($student);
                 }
             }
 
-            if ($changed || ($reactivated && $interest->students()->exists())) {
+            if ($changed || $reactivated) {
                 $interest->increment('student_data_revision');
             }
             $interest->load(['customer', 'event', 'students']);
 
             if ($created) {
                 $this->webhookSender->sendInterestCreated($interest);
-            } elseif ($changed || ($reactivated && $interest->students->isNotEmpty())) {
+            } elseif ($changed || $reactivated) {
                 $this->webhookSender->sendInterestUpdated($interest);
             }
 
