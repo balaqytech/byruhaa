@@ -9,7 +9,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class StaffEventBookingQuery
 {
-    private const array EVENT_COLUMNS = ['id', 'slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status'];
+    private const array EVENT_COLUMNS = ['id', 'slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status', 'requires_contract'];
 
     /** @return Builder<Event> */
     public function events(): Builder
@@ -21,12 +21,13 @@ class StaffEventBookingQuery
     public function bookings(): Builder
     {
         return Booking::query()
-            ->select(['id', 'event_id', 'reference', 'state'])
+            ->select(['id', 'event_id', 'reference', 'state', 'contract_required', 'reviewed_at'])
             ->with('event:'.implode(',', self::EVENT_COLUMNS))
+            ->with('familyMembers.contract')
             ->withCount('familyMembers');
     }
 
-    /** @return array{slug: string, name: string, starts_at: ?string, ends_at: ?string, status: string, enrollment_status: string} */
+    /** @return array{slug: string, name: string, starts_at: ?string, ends_at: ?string, status: string, enrollment_status: string, requires_contract: ?bool} */
     public function event(Event $event): array
     {
         return [
@@ -36,15 +37,17 @@ class StaffEventBookingQuery
             'ends_at' => $event->ends_at?->toIso8601String(),
             'status' => $event->status->value,
             'enrollment_status' => $event->enrollment_status->value,
+            'requires_contract' => $event->requires_contract,
         ];
     }
 
-    /** @return array{reference: string, state: string, participant_count: int, event: array<string, mixed>} */
+    /** @return array{reference: string, state: string, participant_count: int, contract_status: string, event: array<string, mixed>} */
     public function booking(Booking $booking): array
     {
         return [
             'reference' => $booking->reference,
             'state' => (string) $booking->state->getValue(),
+            'contract_status' => $booking->contractStatus(),
             'participant_count' => (int) $booking->family_members_count,
             'event' => $this->event($booking->event),
         ];

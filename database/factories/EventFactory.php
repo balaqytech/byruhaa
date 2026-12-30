@@ -34,6 +34,7 @@ class EventFactory extends Factory
             'excerpt' => fake()->sentence(),
             'card_topics' => [fake()->word(), fake()->word()],
             'description_html' => '<p>'.fake()->paragraph().'</p>',
+            'requires_contract' => true,
             'contract_terms_html' => '<p>'.fake()->paragraph().'</p>',
             'location' => fake()->city(),
             'schedule_text' => fake()->sentence(5),

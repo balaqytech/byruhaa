@@ -99,6 +99,10 @@ class RefreshBookingPriceForTier
 
     private function replaceCurrentContracts(Booking $booking): bool
     {
+        if (! $booking->contractRequired()) {
+            return false;
+        }
+
         $booking->loadMissing('familyMembers.contract');
         $requiresNewSignatures = $booking->familyMembers->isNotEmpty();
 

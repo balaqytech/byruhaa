@@ -135,7 +135,7 @@ new #[Title('تفاصيل الحجز')] class extends Component {
                 ->with('installments')
                 ->oldest('name')
                 ->get(),
-            'contractsAreSigned' => $this->booking->hasSignedContracts(),
+            'contractsAreSigned' => $this->booking->contractsSatisfied(),
             'payableInstallmentId' => $this->booking->paymentSchedule?->installments
                 ->first(fn (BookingInstallment $installment): bool => $installment->state === BookingInstallmentState::Pending)
                 ?->id,

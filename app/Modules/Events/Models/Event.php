@@ -23,6 +23,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
 /**
+ * @property bool|null $requires_contract
  * @property bool $interest_requires_student
  * @property int|null $interest_minimum_grade
  * @property int|null $interest_maximum_grade
@@ -55,7 +56,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property-read Money $price
  * @property-read Collection<int, Discount> $availableDiscounts
  */
-#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'priority', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'participant_extra_fields', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade', 'interest_extra_fields', 'location', 'schedule_text', 'event_date', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
+#[Fillable(['name', 'slug', 'type', 'status', 'enrollment_status', 'priority', 'booking_approval_mode', 'landing_page_key', 'subtitle', 'excerpt', 'card_topics', 'description_html', 'contract_terms_html', 'requires_contract', 'participant_extra_fields', 'interest_requires_student', 'interest_minimum_grade', 'interest_maximum_grade', 'interest_extra_fields', 'location', 'schedule_text', 'event_date', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price', 'price_baisa', 'currency'])]
 class Event extends Model implements AuditableContract
 {
     /** @use HasFactory<EventFactory> */
@@ -72,6 +73,7 @@ class Event extends Model implements AuditableContract
         'enrollment_status',
         'priority',
         'landing_page_key',
+        'requires_contract',
         'interest_requires_student',
         'interest_minimum_grade',
         'interest_maximum_grade',
@@ -103,7 +105,7 @@ class Event extends Model implements AuditableContract
         'price_baisa' => 0,
         'currency' => 'OMR',
         'interest_requires_student' => false,
-        'enrollment_status' => EventEnrollmentStatus::BookingOpen->value,
+        'enrollment_status' => EventEnrollmentStatus::ComingSoon->value,
     ];
 
     protected static function booted(): void
@@ -119,6 +121,12 @@ class Event extends Model implements AuditableContract
             if ($minimumGrade < 1 || $maximumGrade > 12 || $minimumGrade > $maximumGrade) {
                 throw ValidationException::withMessages(['interest_minimum_grade' => 'نطاق الصفوف غير صالح.']);
             }
+            if ($event->exists && $event->enrollment_status === EventEnrollmentStatus::BookingOpen
+                && $event->isDirty(['enrollment_status', 'requires_contract', 'contract_terms_html', 'status'])
+                && ! $event->contractConfigurationIsReady()) {
+                throw ValidationException::withMessages(['requires_contract' => 'حدد اشتراط العقد واستكمل نصه إن كان مطلوبًا قبل فتح الحجز.']);
+            }
+
             if (! $event->exists) {
                 return;
             }
@@ -211,7 +219,13 @@ class Event extends Model implements AuditableContract
 
     public function canBook(): bool
     {
-        return $this->isPublished() && $this->enrollment_status->canBook();
+        return $this->isPublished() && $this->enrollment_status->canBook() && $this->contractConfigurationIsReady();
+    }
+
+    public function contractConfigurationIsReady(): bool
+    {
+        return $this->requires_contract === false
+            || ($this->requires_contract === true && preg_match('/[^\s\p{Z}]/u', html_entity_decode(strip_tags($this->contract_terms_html ?? ''))) === 1);
     }
 
     public function isComingSoon(): bool
@@ -278,6 +292,7 @@ class Event extends Model implements AuditableContract
             'enrollment_status' => EventEnrollmentStatus::class,
             'type' => EventType::class,
             'participant_extra_fields' => 'array',
+            'requires_contract' => 'boolean',
             'interest_requires_student' => 'boolean',
             'interest_minimum_grade' => 'integer',
             'interest_maximum_grade' => 'integer',

@@ -87,10 +87,10 @@ class AdminIntegrationController extends Controller
         ]);
         $query = Booking::query()->select([
             'id', 'event_id', 'customer_id', 'reference', 'state', 'created_at', 'updated_at',
-            'reviewed_at', 'reviewed_by_user_id', 'total_baisa', 'currency', 'refund_review_required',
+            'reviewed_at', 'reviewed_by_user_id', 'total_baisa', 'currency', 'refund_review_required', 'contract_required',
         ])->with([
-            'event:id,name', 'customer:id,name', 'reviewer:id,name',
-            'familyMembers:id,booking_id,family_member_id', 'familyMembers.familyMember:id,name,birth_date,grade',
+            'event:id,name,requires_contract', 'customer:id,name', 'reviewer:id,name',
+            'familyMembers:id,booking_id,family_member_id', 'familyMembers.familyMember:id,name,birth_date,grade', 'familyMembers.contract',
         ])
             ->when(isset($data['reference']), fn ($query) => $query->where('reference', $data['reference']))
             ->when(isset($data['event_id']), fn ($query) => $query->where('event_id', $data['event_id']))
@@ -118,6 +118,7 @@ class AdminIntegrationController extends Controller
                     ];
                 })->values()->all(),
                 'state' => (string) $booking->state->getValue(),
+                'contract_status' => $booking->contractStatus(),
                 ...$paymentSummary->forBooking($booking),
                 'refund_review_required' => $booking->refund_review_required,
                 'created_at' => $booking->created_at?->toIso8601String(),

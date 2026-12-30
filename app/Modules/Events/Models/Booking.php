@@ -9,6 +9,7 @@ use App\Modules\Events\Actions\ReleaseBookingSeats;
 use App\Modules\Events\Services\CouponUsageService;
 use App\Modules\Events\States\Booking\BookingState;
 use App\Modules\Events\States\Booking\Cancelled;
+use App\Modules\Events\States\Booking\PendingReview;
 use App\Modules\Events\States\Booking\Rejected;
 use App\Modules\Events\States\Contract\Signed;
 use App\Modules\Identity\Models\Customer;
@@ -32,6 +33,8 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 use Spatie\ModelStates\HasStates;
 
 /**
+ * @property bool|null $contract_required
+ * @property string|null $contract_terms_snapshot
  * @property int $id
  * @property int $customer_id
  * @property int $event_id
@@ -71,6 +74,7 @@ class Booking extends Model implements AuditableContract
      * @var array<int, string>
      */
     protected $auditInclude = [
+        'contract_required',
         'customer_id',
         'event_id',
         'reference',
@@ -235,6 +239,34 @@ class Booking extends Model implements AuditableContract
             ->orderBy('sequence');
     }
 
+    public function contractRequired(): bool
+    {
+        if ($this->contract_required !== null) {
+            return $this->contract_required;
+        }
+
+        // Legacy reviewed bookings always followed the contract workflow.
+        if ($this->reviewed_at !== null || ! $this->state instanceof PendingReview) {
+            return true;
+        }
+
+        return $this->event?->requires_contract !== false;
+    }
+
+    public function contractStatus(): string
+    {
+        if (! $this->contractRequired()) {
+            return 'not_required';
+        }
+
+        return $this->hasSignedContracts() ? 'signed' : 'pending';
+    }
+
+    public function contractsSatisfied(): bool
+    {
+        return $this->contractStatus() !== 'pending';
+    }
+
     public function hasSignedContracts(): bool
     {
         $familyMembers = $this->relationLoaded('familyMembers')
@@ -252,6 +284,7 @@ class Booking extends Model implements AuditableContract
     {
         return [
             'state' => BookingState::class,
+            'contract_required' => 'boolean',
             'reviewed_at' => 'datetime',
             'admin_cancelled_at' => 'datetime',
             'refund_review_required' => 'boolean',

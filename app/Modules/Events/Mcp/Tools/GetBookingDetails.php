@@ -34,7 +34,7 @@ class GetBookingDetails extends StaffReadTool
     protected function read(array $arguments): ?array
     {
         $booking = Booking::query()->where('reference', $arguments['reference'])
-            ->with(['customer:id,name', 'event:id,name,slug', 'familyMembers.familyMember:id,name,grade', 'familyMembers.contract:id,booking_family_member_id,state,signed_at,superseded_at'])->first();
+            ->with(['customer:id,name', 'event:id,name,slug,requires_contract', 'familyMembers.familyMember:id,name,grade', 'familyMembers.contract:id,booking_family_member_id,state,signed_at,superseded_at'])->first();
         if ($booking === null) {
             return null;
         }
@@ -43,6 +43,7 @@ class GetBookingDetails extends StaffReadTool
         return [
             'reference' => $booking->reference,
             'state' => $booking->state->getValue(),
+            'contract_status' => $booking->contractStatus(),
             'customer_name' => $booking->customer->name,
             'event_title' => $booking->event->name,
             'event_slug' => $booking->event->slug,

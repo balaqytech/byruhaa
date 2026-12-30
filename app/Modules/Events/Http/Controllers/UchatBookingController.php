@@ -18,7 +18,7 @@ class UchatBookingController extends Controller
     {
         $request->validate(['event_id' => ['sometimes', 'integer'], 'updated_since' => ['sometimes', 'date'], 'page' => ['sometimes', 'integer', 'min:1'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
         $bookings = $request->customer()->bookings()
-            ->with(['event.cancellation', 'familyMembers.familyMember', 'paymentSchedule.installments'])
+            ->with(['event.cancellation', 'familyMembers.familyMember', 'familyMembers.contract', 'paymentSchedule.installments'])
             ->when($request->filled('event_id'), fn ($query) => $query->where('event_id', $request->integer('event_id')))
             ->when($request->filled('updated_since'), fn ($query) => $query->where('updated_at', '>=', $request->date('updated_since')))
             ->latest()
@@ -49,7 +49,7 @@ class UchatBookingController extends Controller
         $booking = $request->customer()->bookings()->where('reference', $reference)->firstOrFail();
 
         return BookingResource::make(
-            $booking->load(['event.cancellation', 'familyMembers.familyMember', 'paymentSchedule.installments']),
+            $booking->load(['event.cancellation', 'familyMembers.familyMember', 'familyMembers.contract', 'paymentSchedule.installments']),
         );
     }
 

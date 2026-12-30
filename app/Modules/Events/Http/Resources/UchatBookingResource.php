@@ -32,6 +32,7 @@ class UchatBookingResource extends JsonResource
             'event_id' => $booking->event_id,
             'reference' => $booking->reference,
             'state' => $booking->state->getValue(),
+            'contract_status' => $booking->contractStatus(),
             'state_label' => $booking->state->label(),
             'reviewed_at' => $booking->reviewed_at?->toJSON(),
             'unit_price_baisa' => $this->money($booking->unit_price),

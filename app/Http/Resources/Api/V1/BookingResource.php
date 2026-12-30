@@ -32,6 +32,7 @@ class BookingResource extends JsonResource
             'event_id' => $booking->event_id,
             'reference' => $booking->reference,
             'state' => $booking->state->getValue(),
+            'contract_status' => $booking->contractStatus(),
             'state_label' => $booking->state->label(),
             'reviewed_by_user_id' => $booking->reviewed_by_user_id,
             'reviewed_at' => $booking->reviewed_at?->toJSON(),

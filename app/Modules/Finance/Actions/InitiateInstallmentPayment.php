@@ -149,6 +149,12 @@ class InitiateInstallmentPayment
             ]);
         }
 
+        if ($booking->contract_required === true && ! $booking->contractsSatisfied()) {
+            throw ValidationException::withMessages([
+                'payment' => __('ui.messages.contracts_must_be_signed_for_payment_plan'),
+            ]);
+        }
+
         if ($installment->state !== BookingInstallmentState::Pending) {
             throw ValidationException::withMessages([
                 'payment' => __('ui.messages.installment_not_payable'),

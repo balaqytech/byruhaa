@@ -31,7 +31,7 @@ class GetEventDetails extends StaffReadTool
         $event = Event::query()->where('slug', $arguments['slug'])->first();
 
         return $event === null ? null : [
-            ...$event->only(['slug', 'name', 'type', 'status', 'enrollment_status', 'booking_approval_mode', 'subtitle', 'excerpt', 'location', 'schedule_text', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price_baisa', 'currency']),
+            ...$event->only(['slug', 'name', 'type', 'status', 'enrollment_status', 'requires_contract', 'booking_approval_mode', 'subtitle', 'excerpt', 'location', 'schedule_text', 'starts_at', 'ends_at', 'minimum_age', 'maximum_age', 'seat_capacity', 'price_baisa', 'currency']),
             'remaining_seats' => $event->remainingSeats(),
             'held_seats' => $event->heldSeatsCount(),
             'reserved_seats' => $event->reservedSeatsCount(),
