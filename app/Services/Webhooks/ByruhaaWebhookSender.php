@@ -441,6 +441,7 @@ class ByruhaaWebhookSender
                     'status' => $event->status->value, 'enrollment_status' => $event->enrollment_status->value,
                     'starts_at' => $event->starts_at?->toJSON(), 'ends_at' => $event->ends_at?->toJSON(),
                     'priority' => $event->priority,
+                    'requires_contract' => $event->requires_contract,
                     'seat_capacity' => $event->seat_capacity, 'remaining_seats' => $event->remainingSeats(),
                     'price_baisa' => $event->price_baisa, 'currency' => $event->currency,
                     'price_tiers' => $event->priceTiers->map(fn (EventPriceTier $tier): array => $tier->only([
@@ -479,7 +480,7 @@ class ByruhaaWebhookSender
             'data' => [
                 'refund' => ['reference' => $refund->reference, 'status' => $refund->state->value, 'amount_baisa' => $refund->amount_baisa, 'currency' => $refund->currency],
                 'payment' => ['reference' => $payment->reference],
-                'booking' => $booking === null ? null : ['reference' => $booking->reference],
+                'booking' => $booking === null ? null : ['reference' => $booking->reference, 'contract_status' => $booking->contractStatus()],
             ],
         ], deliveryKey: 'admin-refund:'.$refund->state->value, initiator: $staff);
     }
@@ -507,7 +508,7 @@ class ByruhaaWebhookSender
                     'currency' => $cancellation->currency,
                     'requested_at' => $cancellation->requested_at->toJSON(),
                 ],
-                'event' => ['id' => $cancellation->event->id, 'name' => $cancellation->event->name, 'slug' => $cancellation->event->slug],
+                'event' => ['id' => $cancellation->event->id, 'name' => $cancellation->event->name, 'requires_contract' => $cancellation->event->requires_contract, 'slug' => $cancellation->event->slug],
             ],
         ]);
     }
@@ -530,7 +531,7 @@ class ByruhaaWebhookSender
                     'currency' => $cancellation->currency,
                     'completed_at' => $cancellation->completed_at?->toJSON(),
                 ],
-                'event' => ['id' => $cancellation->event->id, 'slug' => $cancellation->event->slug, 'name' => $cancellation->event->name],
+                'event' => ['id' => $cancellation->event->id, 'slug' => $cancellation->event->slug, 'name' => $cancellation->event->name, 'requires_contract' => $cancellation->event->requires_contract],
             ],
         ]);
     }
@@ -574,7 +575,7 @@ class ByruhaaWebhookSender
             'data' => [
                 'refund' => ['id' => $refund->id, 'reference' => $refund->reference, 'status' => $refund->state->value, 'method' => $refund->resolution_method, 'manual_reference' => $refund->manual_reference, 'amount_baisa' => $this->money($refund->amount_baisa, $refund->currency), 'currency' => $refund->currency, 'reason' => $refund->reason, 'completed_at' => $refund->processed_at?->toJSON()],
                 'payment' => ['id' => $refund->payment_id, 'reference' => $refund->payment->reference],
-                'booking' => ['id' => $booking->id, 'reference' => $booking->reference],
+                'booking' => ['id' => $booking->id, 'reference' => $booking->reference, 'contract_status' => $booking->contractStatus()],
                 'customer' => ['id' => $booking->customer->id, 'name' => $booking->customer->name, 'phone' => $booking->customer->phone_number, 'email' => $booking->customer->email],
             ],
         ]);
@@ -616,6 +617,7 @@ class ByruhaaWebhookSender
                     'id' => $booking->id,
                     'reference' => $booking->reference,
                     'status' => $booking->state->getValue(),
+                    'contract_status' => $booking->contractStatus(),
                     'payment_status' => $paymentStatus,
                     'customer_panel_url' => route('customer.bookings.show', $booking),
                 ],

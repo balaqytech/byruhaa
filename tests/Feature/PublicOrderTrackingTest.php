@@ -3,7 +3,7 @@
 use App\Modules\Store\Models\Order;
 
 test('the public footer links to a private order tracking form', function (): void {
-    $this->get(route('home'))
+    $this->get(route('events.index'))
         ->assertSuccessful()
         ->assertSee(route('store.orders.track'))
         ->assertSee('تتبع طلبك');

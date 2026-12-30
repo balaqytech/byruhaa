@@ -235,7 +235,7 @@ test('the floating cart is available globally after adding an item', function ()
         ->assertSuccessful()
         ->assertSee('عرض السلة');
 
-    $this->get(route('home'))
+    $this->get(route('events.index'))
         ->assertSuccessful()
         ->assertSee('عرض السلة');
 

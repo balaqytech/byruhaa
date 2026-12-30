@@ -71,7 +71,7 @@ class EventForm
                                 ->required()
                                 ->disabled(fn (?Event $record): bool => $record?->status === EventStatus::Cancelled)
                                 ->options(EventEnrollmentStatus::class)
-                                ->default(EventEnrollmentStatus::BookingOpen->value),
+                                ->default(EventEnrollmentStatus::ComingSoon->value),
                             TextInput::make('priority')
                                 ->label('أولوية التسويق')
                                 ->helperText('كلما ارتفع الرقم زادت الأولوية لدى سلمة. القيمة الافتراضية 0.')
@@ -209,6 +209,11 @@ class EventForm
                         ]),
                     Step::make(__('admin.event_form.steps.contract_terms'))
                         ->schema([
+                            Select::make('requires_contract')
+                                ->label('هل يتطلب الحجز عقدًا؟')
+                                ->options([1 => 'نعم', 0 => 'لا'])
+                                ->placeholder('لم يُحسم بعد')
+                                ->helperText('لا يمكن الحجز حتى يحدد اشتراط العقد، ويكتمل نصه إن كان مطلوبًا.'),
                             RichEditor::make('contract_terms_html')
                                 ->label(__('admin.fields.contract_terms'))
                                 ->mergeTags(ContractVariables::mergeTagLabels())

@@ -107,7 +107,7 @@ test('the Quran course presents the original concise interest landing without pr
 
 test('the Quran course hides interest submissions outside the interest-only stage', function (EventEnrollmentStatus $status): void {
     $event = quranLandingEvent();
-    $event->update(['enrollment_status' => $status]);
+    $event->update(['enrollment_status' => $status, 'requires_contract' => false]);
 
     $this->get(route('events.show', $event))
         ->assertOk()

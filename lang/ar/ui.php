@@ -103,6 +103,7 @@ return [
     ],
 
     'bookings' => [
+        'contract_not_required' => 'لا يتطلب عقدًا',
         'contract_pending' => 'العقد قيد الانتظار',
         'contract_terms' => 'بنود العقد',
         'details_title' => 'تفاصيل الحجز',
@@ -312,6 +313,7 @@ return [
         'total_refunded' => 'إجمالي المسترد',
         'total_scheduled' => 'إجمالي المجدول',
         'amount' => 'المبلغ',
+        'available_after_approval' => 'يتوفر الدفع بعد اعتماد الحجز.',
         'available_after_contracts' => 'تتوفر خطط الدفع بعد اعتماد الحجز وتوقيع جميع العقود.',
         'choose_plan' => 'اختر خطة دفع',
         'choose_plan_placeholder' => 'اختر خطة',

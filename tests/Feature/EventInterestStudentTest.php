@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\EventEnrollmentStatus;
+use App\Enums\EventInterestStatus;
 use App\Filament\Resources\Events\Pages\ViewEvent;
 use App\Filament\Resources\Events\RelationManagers\EventInterestsRelationManager;
 use App\Jobs\UchatWebhookJob;
@@ -63,7 +64,10 @@ test('student interest is required for configured courses, supports siblings and
             && is_object(data_get($job->payload, 'data.interest.students.0.additional_data'));
     });
     $this->getJson($url.'?event_slug='.$event->slug)->assertOk()->assertJsonCount(2, 'data.students');
-    $this->deleteJson($url.'?event_slug='.$event->slug)->assertOk()->assertJsonPath('data.status', 'withdrawn')->assertJsonCount(2, 'data.students');
+    $this->deleteJson($url.'?event_slug='.$event->slug)->assertOk()->assertJsonPath('data.status', 'withdrawn')->assertJsonCount(0, 'data.students');
+    $this->putJson($url, $base + ['student_name' => 'طالب مصحح', 'student_grade' => 8])
+        ->assertOk()->assertJsonCount(1, 'data.students')->assertJsonPath('data.students.0.id', $firstId);
+    expect($interest->allStudents()->count())->toBe(2);
 });
 
 test('student correction is scoped to the guardian and additional data is strictly configured', function () {
@@ -114,4 +118,38 @@ test('staff can see the students on the event interest relation table', function
         'ownerRecord' => $event,
         'pageClass' => ViewEvent::class,
     ])->assertCanSeeTableRecords([$interest])->assertSee('طالب تجريبي')->assertSee('الصف 7');
+});
+
+test('specific withdrawal removes only that child and does not restore withdrawn siblings', function () {
+    Customer::factory()->create(['phone_number' => '+96891234567']);
+    $event = Event::factory()->create(['enrollment_status' => EventEnrollmentStatus::InterestOpen, 'interest_requires_student' => true]);
+    $url = '/api/v1/integrations/uchat/event-interests';
+    $base = ['event_slug' => $event->slug, 'contact_consent' => true];
+    $this->putJson($url, $base + ['student_name' => 'طالب أول', 'student_grade' => 7])->assertCreated();
+    $firstId = EventInterestStudent::query()->firstOrFail()->id;
+    $this->putJson($url, $base + ['student_name' => 'طالب ثان', 'student_grade' => 8])->assertOk();
+    $interest = EventInterest::query()->firstOrFail();
+    $secondId = $interest->students()->where('id', '!=', $firstId)->firstOrFail()->id;
+    $other = EventInterest::factory()->for(Customer::factory())->for($event)->create();
+    $otherStudent = $other->students()->create(['student_name' => 'Other Student', 'student_grade' => 8, 'identity_hash' => hash('sha256', 'other')]);
+
+    $this->deleteJson($url, ['event_slug' => $event->slug, 'student_id' => $otherStudent->id])->assertNotFound();
+    $this->deleteJson($url, ['event_slug' => $event->slug, 'student_id' => 0])->assertUnprocessable();
+    $this->deleteJson($url, ['event_slug' => $event->slug, 'student_id' => $firstId])->assertOk()
+        ->assertJsonPath('data.status', 'interested')->assertJsonCount(1, 'data.students')
+        ->assertJsonPath('data.students.0.id', $secondId)->assertJsonPath('data.student_data_revision', 3);
+    $this->deleteJson($url, ['event_slug' => $event->slug, 'student_id' => $firstId])->assertOk()
+        ->assertJsonPath('data.student_data_revision', 3);
+    $this->deleteJson($url, ['event_slug' => $event->slug, 'student_id' => $secondId])->assertOk()
+        ->assertJsonPath('data.status', 'withdrawn')->assertJsonCount(0, 'data.students')
+        ->assertJsonPath('data.student_data_revision', 4);
+    $latest = $interest->webhookDeliveries()->where('event', 'interest.updated')->latest('id')->firstOrFail()->dispatch_payload;
+    expect(data_get($latest, 'data.interest.students'))->toBe([])
+        ->and(data_get($latest, 'data.interest.status'))->toBe('withdrawn')
+        ->and($interest->allStudents()->count())->toBe(2);
+    $this->putJson($url, $base + ['student_name' => 'طالب ثان', 'student_grade' => 8])->assertOk()
+        ->assertJsonCount(1, 'data.students')->assertJsonPath('data.students.0.id', $secondId);
+    $interest->refresh()->update(['status' => EventInterestStatus::BookingStarted]);
+    $this->deleteJson($url, ['event_slug' => $event->slug])->assertUnprocessable();
+    expect($interest->students()->count())->toBe(1);
 });

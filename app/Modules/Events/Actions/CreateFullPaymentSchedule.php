@@ -27,7 +27,7 @@ class CreateFullPaymentSchedule
                 ]);
             }
 
-            if (! $booking->hasSignedContracts()) {
+            if (! $booking->contractsSatisfied()) {
                 throw ValidationException::withMessages([
                     'payment' => __('ui.messages.contracts_must_be_signed_for_payment_plan'),
                 ]);

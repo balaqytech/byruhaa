@@ -1,6 +1,6 @@
 # دليل تكامل UChat — Events وCustomers وStore
 
-تحديث: 29 ديسمبر 2026 (إصدار 1.16.5). هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
+تحديث: 30 ديسمبر 2026 (إصدار 1.16.7). هذا المرجع يصف عقد الكود الجديد. نشر staging والتحقق الحي منه خطوة مستقلة.
 
 ## 1. بدء الربط
 
@@ -217,14 +217,19 @@ POST /account/deletion-requests
     "name": "Winter Camp",
     "status": "published",
     "enrollment_status": "booking_open",
+    "requires_contract": true,
     "can_book": true,
-    "can_express_interest": false,
+    "can_express_interest": true,
     "remaining_seats": 12,
     "price_baisa": 15000,
     "currency": "OMR"
   }
 }
 ```
+
+### اشتراط العقد لكل فعالية (1.16.7)
+
+الحقل `requires_contract` في قائمة وتفاصيل الفعاليات العامة وUChat، وفي `data.event` في Webhooks الخاصة بالفعاليات والحجوزات، هو `true` إذا كان العقد مطلوبًا، `false` إذا كان غير مطلوب، أو `null` إذا لم تقرر الإدارة بعد. النص الفارغ أو HTML دون نص فعلي لا يكفي عند `true`. لا يمكن فتح الحجز حتى تحدد الإدارة القيمة وتستكمل النص عند الحاجة؛ `can_book` هو المرجع النهائي لإتاحة الحجز. تبقى الفعالية في مرحلة الاهتمام إذا لم يُحسم العقد. عند الترقية تُعد الفعاليات ذات نص العقد الفعلي `true`؛ الفعاليات التي ليس لها نص تبقى `null` حتى يقرر المسؤول؛ إن كانت مفتوحة للحجز تنتقل إلى `interest_open` لتظل تستقبل الاهتمام دون الحجز، ولا تتغير العقود الموجودة.
 
 التفاصيل تشمل `price_tiers` و`available_discounts` و`payment_plans` الفعّالة. تحققوا من `can_book` أو`can_express_interest`؛ لا تعتمدوا على السعر الظاهر وحده لحساب Checkout.
 
@@ -239,7 +244,7 @@ POST /account/deletion-requests
 }
 ```
 
-الإنشاء يعيد `201`، والتكرار لنفس Customer وEvent يعيد `200` ونفس Interest. اقرأوه أوانسحبوا منه باستخدام `GET /event-interests?event_slug=winter-camp` أو`DELETE` بالـquery نفسه. لا ترسلوا phone أوemail في payload؛ الهوية من Header.
+الإنشاء يعيد `201`، والتكرار لنفس Customer وEvent يعيد `200` ونفس Interest. اقرأوه باستخدام `GET /event-interests?event_slug=winter-camp`، أو اسحبوا الاهتمام بالكامل بـ`DELETE` بالـquery نفسه؛ لسحب طالب محدد أضيفوا `student_id` من الرد. لا ترسلوا phone أوemail في payload؛ الهوية من Header.
 
 تضيف موارد قائمة وتفاصيل الفعاليات أيضًا `event_date` (تاريخ ميلادي بصيغة `YYYY-MM-DD` أو null) و`schedule_text` (نص الموعد أو null). قد يكون التاريخ معتمدًا دون ساعة محددة؛ مثال دورة القرآن: `event_date: "2027-01-06"`، `schedule_text: "الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا."`، و`starts_at: "2027-01-06T05:00:00.000000Z"`، و`ends_at: "2027-01-06T09:00:00.000000Z"` (توقيت سلطنة عُمان 09:00–13:00). السعة 120، والتسجيل يبقى إبداء اهتمام فقط. لا تفسر التاريخ كمنتصف الليل.
 
@@ -276,7 +281,28 @@ POST /account/deletion-requests
 }
 ```
 
-الحقل `student_data_revision` يبدأ من صفر للـInterest القديم ويزداد عند إضافة طالب أو تعديل بياناته أو إعادة تفعيل الاهتمام ذي الطلاب. لا يزيد عند تكرار نفس المدخلات. DELETE يسحب اهتمام ولي الأمر بكل الطلاب ولا يلغي حجزًا ولا ينشئ استردادًا.
+الحقل `student_data_revision` يبدأ من صفر للـInterest القديم ويزداد عند إضافة طالب أو تعديل بياناته أو سحبه أو إعادة تفعيل الاهتمام. لا يزيد عند تكرار نفس المدخلات. يعرض `students` الطلاب ذوي الاهتمام النشط فقط؛ يحتفظ النظام بسجل السحب للتدقيق.
+
+### سحب طالب أو كامل الاهتمام (1.16.7)
+
+```http
+DELETE /event-interests?event_slug=quran-memorization-2027&student_id=101
+```
+
+مع `student_id` يسحب النظام هذا الطالب فقط؛ يبقى الاهتمام `interested` إن بقي طالب آخر. عند سحب آخر طالب، أو حذف الطلب بلا `student_id`، تصبح الحالة `withdrawn` وتصبح `students: []`. يعيد الطلب `200` ونفس Interest ID مع Snapshot محدث. مثال سحب الطالب 101 من طالبين:
+
+```json
+{
+  "data": {
+    "id": 41,
+    "status": "interested",
+    "student_data_revision": 3,
+    "students": [{"id": 102, "student_name": "طالب آخر", "student_grade": 9, "additional_data": {}}]
+  }
+}
+```
+
+إعادة الطلب المطابق لا تغيّر المراجعة ولا ترسل حدثًا جديدًا. الطالب المجهول أو غير التابع لهذا الاهتمام يعيد `404`. لا يلغى الحجز أو ينشأ استرداد بواسطة DELETE؛ عند ارتباط الاهتمام بحجز بدأ أو تحوّل إليه، يعيد السحب `422`. بعد السحب الكامل، يسجّل كل `PUT` الطالب المرسل صراحة فقط، ولا يعيد أي أخ سابق تلقائيًا. يمكن إعادة إضافة الطالب بإرسال بياناته من جديد. لا تعتبر السجلات التاريخية اهتمامات نشطة.
 
 على مستهلك Webhooks الاشتراك في `interest.created` و`interest.updated` على الرابط والتوقيع والتوكن الحاليين. كلاهما يحتوي Snapshot كاملًا للطلاب، ولا ترسل إعادة المحاولة المطابقة حدثًا جديدًا. بالنسبة إلى n8n، اربط بمفتاح `data.interest.id` واحتفظ بأعلى `student_data_revision` لمنع استبدال أحدث Snapshot بحدث متأخر. مثال للأجزاء المهمة من حدث إضافة طالب ثانٍ (الحقول الأخرى الحالية تبقى كما هي):
 
@@ -300,21 +326,21 @@ POST /account/deletion-requests
         {"id": 102, "student_name": "طالب آخر", "student_grade": 9, "additional_data": {}}
       ]
     },
-    "event": {"id": 12, "slug": "quran-memorization-2027", "name": "كيف أحفظ القرآن؟"},
+    "event": {"id": 12, "slug": "quran-memorization-2027", "name": "كيف أحفظ القرآن؟", "requires_contract": null},
     "customer": {"id": 50, "name": "ولي أمر تجريبي", "phone": "+96890000000", "email": null}
   }
 }
 ```
 
-`actor` و`domain` يبقيان مرتبطين بإعداد outbound events الحالي. سحب الاهتمام يحافظ على سلوك DELETE السابق ولا ينتج حدثًا إضافيًا؛ اقرأ الحالة من GET عند الحاجة.
+`actor` و`domain` يبقيان مرتبطين بإعداد outbound events الحالي. منذ 1.16.7، يرسل كل سحب فعلي `interest.updated` مع Snapshot كامل للأبناء النشطين فقط والمراجعة الجديدة؛ عند السحب الكامل تكون `status: "withdrawn"` و`students: []`. لا يرسل تكرار السحب نفسه حدثًا إضافيًا. هذا لا يتطلب الاشتراك في اسم Webhook جديد.
 
 
-### أمثلة العقود — إصدار التوثيق 1.16.4 (يتوافق مع التنفيذ 1.16.4)
+### أمثلة العقود — إصدار التوثيق 1.16.7
 
 ملف Postman Collection المرفق في جذر المستودع `byruha_api_v1.postman_collection.json` يحتوي أمثلة Responses محفوظة لجميع المسارات أدناه. أمثلة تعليمية فقط، دون أي أسرار أو طلبات Webhook قابلة للتنفيذ.
 
 - Public GET `/api/v1/events` و`/api/v1/events/{slug}`: تاريخ `event_date` ونص `schedule_text` ومجال الصفوف و`interest_requires_student`، و`price` عدد عشري ممثل كنص (مثل `"4.900"`). UChat GET لنفس الفعاليات تحت `/api/v1/integrations/uchat` يستخدم `price_baisa: 4900` ويضيف `interest_extra_fields`. تفاصيل الحدث فقط تشمل الوصف والعقد والخصومات وخطط الدفع؛ القوائم paginated.
-- لكل PUT طالب واحد: الطلب الأول 201، والطالب التالي أو التعديل 200. إذا لم يكن مطلوبًا طالب للفعالية القديمة، يُسمح بالطلب السابق دون بيانات طالب. استخدم Student ID من الرد لتصحيح طالب، وليس ID من عائلة أخرى. GET/DELETE يعيدان كل الطلاب.
+- لكل PUT طالب واحد: الطلب الأول 201، والطالب التالي أو التعديل 200. إذا لم يكن مطلوبًا طالب للفعالية القديمة، يُسمح بالطلب السابق دون بيانات طالب. استخدم Student ID من الرد لتصحيح طالب، وليس ID من عائلة أخرى. GET وPUT وDELETE يعيدون الطلاب النشطين فقط؛ يدعم DELETE سحب طالب محدد بالـ`student_id` أو كامل الاهتمام.
 - أخطاء 422 من FormRequest تعيد `code: "validation_failed"` و`message` و`errors`; أما أخطاء التحقق داخل العملية مثل الصف خارج 7–12 أو الطالب غير التابع أو الحقول الإضافية غير المسموحة فتعيد `message` و`errors` بصيغة Laravel دون ضمان `code`. لا تُرسل أرقام هواتف/بريد في body.
 - لا يتضمن interest.created/updated حجزًا أو دفعة؛ يحتفظان بجميع الحقول القديمة ويضيفان الطلاب والمراجعة. قسم Webhook reference في Collection يضم payload كاملًا (ليس Request). التحقق من Signature على raw body، وتجاهل التكرار حسب البيئة وdelivery_id، وتخزين أعلى student_data_revision لكل interest.
 
@@ -343,6 +369,7 @@ Idempotency-Key: uchat-booking-conversation-123-attempt-1
     "reference": "BRH-BKG-EXAMPLE",
     "event_id": 42,
     "state": "pending_review",
+    "contract_status": "pending",
     "family_member_count": 2,
     "unit_price_baisa": 15000,
     "subtotal_baisa": 30000,
@@ -358,6 +385,18 @@ Idempotency-Key: uchat-booking-conversation-123-attempt-1
 
 قائمة `GET /bookings` تدعم `event_id` و`updated_since` و`page` و`per_page` حتى 100. استخدموا `reference` في `GET /bookings/{reference}`. يوضح `cancellation`، عند وجوده، `id` و`status` و`reason` لإلغاء الفعالية المرتبطة.
 
+### مسار العقد حسب الحجز (1.16.7)
+
+`contract_status` يظهر في قائمة وتفاصيل الحجوزات UChat، وكذلك قائمة الحجوزات الإدارية وفي كائن `data.booking` الخاص بالـWebhooks. القيم:
+
+| القيمة | المعنى والإجراء |
+| --- | --- |
+| `not_required` | لا يلزم عقد. بعد اعتماد الحجز يمكن بدء الدفع دون إنشاء عقد أو انتظار `booking.contracts_signed`. |
+| `pending` | يلزم استكمال التوقيع أو لم يحسم اشتراط العقد بعد. لا تبدأ الدفع قبل الاعتماد واستيفاء العقود المطلوبة. |
+| `signed` | تم توقيع كل عقود المشاركين المطلوبة؛ يمكن بدء الدفع للحجز القابل للدفع. |
+
+قبل الاعتماد تكون الحالة استرشادية وفق إعداد الفعالية الحالي. عند الاعتماد يُثبّت اشتراط العقد ونصه داخل الحجز؛ لا تغيّر إعدادات الفعالية اللاحقة هذا الالتزام. تتغير الحالة من `pending` إلى `signed` بعد اكتمال التوقيعات المطلوبة. العقود السابقة المحررة والموقعة تبقى محفوظة؛ لا يُعاد توليدها بسبب هذا التحديث. عند اعتماد حجز لم يُحسم شرط عقده أو يتطلب عقدًا دون نص، يعيد النظام `422`. لا تعتمدوا على `contract_status` وحده لتحديد إمكانية الدفع: يلزم أن يكون الحجز معتمدًا وغير ملغى وأن تستوفى بقية شروط الدفع والسعة.
+
 ### بدء Payment
 
 ```http
@@ -370,7 +409,7 @@ POST /bookings/BRH-BKG-EXAMPLE/payments
 }
 ```
 
-يختار التطبيق Full payment عند غياب Plan. بعد إنشاء Schedule يمكن تحديد `booking_installment_id` بدل اختيار Plan من جديد. يجب أن يتبع Installment الحجز نفسه، وأن يُدفع بالترتيب المعتمد، وبعد استيفاء شروط Booking وContracts.
+يختار التطبيق Full payment عند غياب Plan. بعد إنشاء Schedule يمكن تحديد `booking_installment_id` بدل اختيار Plan من جديد. يجب أن يتبع Installment الحجز نفسه، وأن يُدفع بالترتيب المعتمد، وبعد اعتماد الحجز واستيفاء شروط Booking وContracts. عندما تكون `contract_status: "not_required"` لا ينتظر العميل أي توقيع؛ عند `"pending"` لا يبدأ الدفع حتى اكتمال التوقيع المطلوب. الخطأ `422` لشروط الدفع غير المستوفاة.
 
 ```json
 {
@@ -455,12 +494,15 @@ POST /bookings/BRH-BKG-EXAMPLE/payments
       "id": 301,
       "reference": "BRH-BKG-EXAMPLE",
       "status": "cancelled",
+      "contract_status": "signed",
       "reason": "إلغاء الفعالية",
       "cancellation_id": 17
     }
   }
 }
 ```
+
+من 1.16.7 يحمل `data.event.requires_contract` إعداد الفعالية الحالي و`data.booking.contract_status` حالة العقد للحجز؛ لا يُرسل `booking.contracts_signed` للحجز الذي لا يتطلب عقدًا. لا يتغير `schema_version` أو طريقة التوقيع أو رابط Webhook.
 
 المثال مقتطف صالح من الـsnapshot؛ تحمل Webhooks أيضًا بيانات Event وCustomer وParticipants وPricing بحسب نوعها. المبالغ في `data.pricing` و`data.payment` و`data.refund` تستخدم `_baisa` كأعداد صحيحة.
 

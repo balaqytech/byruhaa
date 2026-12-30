@@ -103,6 +103,7 @@ return [
     ],
 
     'bookings' => [
+        'contract_not_required' => 'No contract required',
         'contract_pending' => 'Contract pending',
         'contract_terms' => 'Contract terms',
         'details_title' => 'Booking details',
@@ -297,6 +298,7 @@ return [
 
     'payments' => [
         'amount' => 'Amount',
+        'available_after_approval' => 'Payment becomes available after booking approval.',
         'available_after_contracts' => 'Payment plans become available after approval and all contracts are signed.',
         'choose_plan' => 'Choose a payment plan',
         'choose_plan_placeholder' => 'Select a plan',

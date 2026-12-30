@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "7e42a4fc-a492-4f4d-b59f-9c8313db1f2a",
     "name": "Byruhaa Unified UChat API v1",
-    "description": "المرجع الموحد لـUChat — Account وEvents وBookings وBooking Payments وMinor Profiles وWallet وStore. كل Request يحتاج Bearer وX-WhatsApp-Phone. المسارات القديمة محذوفة. تستخدم Responses وWebhooks مبالغ integer baisa. تغيير الهاتف وpassword عبر الموقع، وحذف الحساب طلب مراجعة يدوية. توثيق كامل: docs/integrations/uchat.md. لم يُنشر هذا التغيير على staging ضمن هذه المهمة. Contract examples updated for implementation and docs/collection release 1.16.4. Public event requests are unauthenticated, administrative requests use their separate token. All saved examples are synthetic.",
+    "description": "المرجع الموحد لـUChat — Account وEvents وBookings وBooking Payments وMinor Profiles وWallet وStore. كل Request يحتاج Bearer وX-WhatsApp-Phone. المسارات القديمة محذوفة. تستخدم Responses وWebhooks مبالغ integer baisa. تغيير الهاتف وpassword عبر الموقع، وحذف الحساب طلب مراجعة يدوية. توثيق كامل: docs/integrations/uchat.md. لم يُنشر هذا التغيير على staging ضمن هذه المهمة. Contract examples updated for implementation and docs/collection release 1.16.4. Public event requests are unauthenticated, administrative requests use their separate token. All saved examples are synthetic. Release 1.16.7: optional student_id for DELETE; active-only snapshots and no resurrection. Event requires_contract (true/false/null), booking contract_status (not_required/pending/signed); freeze at approval.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -163,6 +163,11 @@
       "key": "booking_idempotency_key",
       "value": "uchat-booking-001",
       "type": "string"
+    },
+    {
+      "key": "interest_student_id",
+      "value": "101",
+      "type": "string"
     }
   ],
   "item": [
@@ -219,7 +224,7 @@
                   "value": "no-store, private"
                 }
               ],
-              "body": "{\n  \"current_page\": 1,\n  \"data\": [\n    {\n      \"reference\": \"123456\",\n      \"event_id\": 42,\n      \"event_title\": \"Synthetic program\",\n      \"customer_id\": 21,\n      \"customer_name\": \"Synthetic guardian\",\n      \"participants\": [\n        {\n          \"name\": \"Synthetic attendee\",\n          \"age\": 10,\n          \"grade\": \"Grade 4\"\n        }\n      ],\n      \"state\": \"pending_review\",\n      \"amount_baisa\": 10000,\n      \"paid_baisa\": 0,\n      \"currency\": \"OMR\",\n      \"payment_status\": \"unpaid\",\n      \"created_at\": \"2026-12-20T08:00:00+00:00\",\n      \"updated_at\": \"2026-12-20T08:00:00+00:00\",\n      \"reviewed_at\": null,\n      \"reviewer_name\": null\n    }\n  ],\n  \"first_page_url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n  \"from\": 1,\n  \"last_page\": 1,\n  \"last_page_url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n  \"links\": [\n    {\n      \"url\": null,\n      \"label\": \"&laquo; Previous\",\n      \"active\": false\n    },\n    {\n      \"url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n      \"label\": \"1\",\n      \"active\": true\n    },\n    {\n      \"url\": null,\n      \"label\": \"Next &raquo;\",\n      \"active\": false\n    }\n  ],\n  \"next_page_url\": null,\n  \"path\": \"https://example.test/api/v1/integrations/admin/bookings\",\n  \"per_page\": 1,\n  \"prev_page_url\": null,\n  \"to\": 1,\n  \"total\": 1\n}"
+              "body": "{\n  \"current_page\": 1,\n  \"data\": [\n    {\n      \"reference\": \"123456\",\n      \"event_id\": 42,\n      \"event_title\": \"Synthetic program\",\n      \"customer_id\": 21,\n      \"customer_name\": \"Synthetic guardian\",\n      \"participants\": [\n        {\n          \"name\": \"Synthetic attendee\",\n          \"age\": 10,\n          \"grade\": \"Grade 4\"\n        }\n      ],\n      \"state\": \"pending_review\",\n      \"amount_baisa\": 10000,\n      \"paid_baisa\": 0,\n      \"currency\": \"OMR\",\n      \"payment_status\": \"unpaid\",\n      \"created_at\": \"2026-12-20T08:00:00+00:00\",\n      \"updated_at\": \"2026-12-20T08:00:00+00:00\",\n      \"reviewed_at\": null,\n      \"reviewer_name\": null,\n      \"contract_status\": \"pending\"\n    }\n  ],\n  \"first_page_url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n  \"from\": 1,\n  \"last_page\": 1,\n  \"last_page_url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n  \"links\": [\n    {\n      \"url\": null,\n      \"label\": \"&laquo; Previous\",\n      \"active\": false\n    },\n    {\n      \"url\": \"https://example.test/api/v1/integrations/admin/bookings?page=1\",\n      \"label\": \"1\",\n      \"active\": true\n    },\n    {\n      \"url\": null,\n      \"label\": \"Next &raquo;\",\n      \"active\": false\n    }\n  ],\n  \"next_page_url\": null,\n  \"path\": \"https://example.test/api/v1/integrations/admin/bookings\",\n  \"per_page\": 1,\n  \"prev_page_url\": null,\n  \"to\": 1,\n  \"total\": 1\n}"
             }
           ],
           "event": [
@@ -1138,7 +1143,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events?per_page=15",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة تعرض المقتطف ولا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة تعرض المقتطف ولا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat. requires_contract true/false/null; can_book reflects readiness.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1192,7 +1197,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"interest_extra_fields\": [],\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"priority\": 100\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/integrations/uchat/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"interest_extra_fields\": [],\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"priority\": 100,\n      \"requires_contract\": null\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/integrations/uchat/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
             }
           ]
         },
@@ -1215,7 +1220,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events/{{event_slug}}",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. التفاصيل تتضمن description_html وcontract_terms_html كقالب HTML قبل تعبئة متغيرات الحجز.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. التفاصيل تتضمن description_html وcontract_terms_html كقالب HTML قبل تعبئة متغيرات الحجز.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat. requires_contract true/false/null; can_book reflects readiness.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1269,7 +1274,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": 12,\n    \"name\": \"كيف أحفظ القرآن؟\",\n    \"slug\": \"quran-memorization-2027\",\n    \"type\": \"camp\",\n    \"status\": \"published\",\n    \"enrollment_status\": \"interest_open\",\n    \"enrollment_status_label\": \"استقبال المهتمين\",\n    \"can_express_interest\": true,\n    \"interest_requires_student\": true,\n    \"interest_minimum_grade\": 7,\n    \"interest_maximum_grade\": 12,\n    \"interest_extra_fields\": [],\n    \"can_book\": false,\n    \"primary_action\": {\n      \"type\": \"express_interest\",\n      \"label\": \"أبدِ اهتمامك\"\n    },\n    \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n    \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n    \"event_date\": \"2027-01-06\",\n    \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n    \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n    \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n    \"minimum_age\": 11,\n    \"maximum_age\": 19,\n    \"seat_capacity\": 120,\n    \"remaining_seats\": 120,\n    \"price_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"price_tiers\": [],\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n    \"contract_terms_html\": null,\n    \"available_discounts\": [],\n    \"payment_plans\": [],\n    \"priority\": 100\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": 12,\n    \"name\": \"كيف أحفظ القرآن؟\",\n    \"slug\": \"quran-memorization-2027\",\n    \"type\": \"camp\",\n    \"status\": \"published\",\n    \"enrollment_status\": \"interest_open\",\n    \"enrollment_status_label\": \"استقبال المهتمين\",\n    \"can_express_interest\": true,\n    \"interest_requires_student\": true,\n    \"interest_minimum_grade\": 7,\n    \"interest_maximum_grade\": 12,\n    \"interest_extra_fields\": [],\n    \"can_book\": false,\n    \"primary_action\": {\n      \"type\": \"express_interest\",\n      \"label\": \"أبدِ اهتمامك\"\n    },\n    \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n    \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n    \"event_date\": \"2027-01-06\",\n    \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n    \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n    \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n    \"minimum_age\": 11,\n    \"maximum_age\": 19,\n    \"seat_capacity\": 120,\n    \"remaining_seats\": 120,\n    \"price_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"price_tiers\": [],\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n    \"contract_terms_html\": null,\n    \"available_discounts\": [],\n    \"payment_plans\": [],\n    \"priority\": 100,\n    \"requires_contract\": null\n  }\n}"
             }
           ]
         },
@@ -1292,7 +1297,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/events?enrollment_status=interest_open",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة لا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. القائمة لا تتضمن description_html أو contract_terms_html.\n\nContract 1.16.2+: event_date and schedule_text are nullable; starts_at may stay null. Grade bounds apply when interest_requires_student is true. interest_extra_fields defines allowed additional_data. Example IDs/dates are synthetic.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat. requires_contract true/false/null; can_book reflects readiness.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1346,7 +1351,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"interest_extra_fields\": [],\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"priority\": 100\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/integrations/uchat/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"interest_extra_fields\": [],\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"priority\": 100,\n      \"requires_contract\": null\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/integrations/uchat/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/integrations/uchat/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
             }
           ]
         }
@@ -1546,7 +1551,7 @@
               }
             },
             "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
-            "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.\n\nExamples contain synthetic IDs. Use one student per PUT. Omit student_id to add/dedupe; explicitly send returned id to correct. Do not copy example IDs to production. 422 FormRequest errors contain code validation_failed; domain validation uses message/errors. No bookings/payments.",
+            "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.\n\nExamples contain synthetic IDs. Use one student per PUT. Omit student_id to add/dedupe; explicitly send returned id to correct. Do not copy example IDs to production. 422 FormRequest errors contain code validation_failed; domain validation uses message/errors. No bookings/payments. After full withdrawal, a PUT reactivates only the explicitly submitted student; no withdrawn siblings are restored.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2062,6 +2067,62 @@
               ],
               "cookie": [],
               "body": "{\n  \"code\": \"validation_failed\",\n  \"message\": \"The request data is invalid.\",\n  \"errors\": {\n    \"contact_consent\": [\n      \"The contact consent field must be accepted.\"\n    ]\n  }\n}"
+            },
+            {
+              "name": "200 — re-express one student after full withdrawal",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_slug\": \"quran-memorization-2027\",\n  \"contact_consent\": true,\n  \"preferred_contact_channel\": \"whatsapp\",\n  \"source_reference\": \"example-chat-1\",\n  \"student_name\": \"طالب تجريبي أول\",\n  \"student_grade\": 7,\n  \"additional_data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests",
+                "description": "For events requiring student details. Repeat PUT with another name/grade for a sibling; use student_id from the response to explicitly correct a student. GET and DELETE return the full students snapshot and student_data_revision. DELETE withdraws the entire interest.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 4,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\"\n  }\n}"
             }
           ],
           "event": [
@@ -2110,7 +2171,7 @@
                 }
               ]
             },
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings."
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings. Only active students are returned."
           },
           "response": [
             {
@@ -2159,7 +2220,7 @@
           ]
         },
         {
-          "name": "Withdraw interest",
+          "name": "Withdraw all interest",
           "request": {
             "method": "DELETE",
             "header": [
@@ -2177,7 +2238,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings.",
+            "description": "Withdraws all active students (or legacy interest); returns withdrawn and students: []. Meaningful withdrawal emits interest.updated; no booking cancellation or refund.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2191,7 +2252,7 @@
           },
           "response": [
             {
-              "name": "200 — full snapshot",
+              "name": "200 — all students withdrawn",
               "originalRequest": {
                 "method": "DELETE",
                 "header": [
@@ -2209,7 +2270,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}",
-                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.\n\nFull student snapshot, same parent id; DELETE withdraws all students and does not issue a withdrawal webhook or cancel bookings.",
+                "description": "Withdraws all active students (or legacy interest); returns withdrawn and students: []. Meaningful withdrawal emits interest.updated; no booking cancellation or refund.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -2231,7 +2292,127 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"withdrawn\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 101,\n        \"student_name\": \"طالب تجريبي أول\",\n        \"student_grade\": 7,\n        \"additional_data\": {}\n      },\n      {\n        \"id\": 102,\n        \"student_name\": \"طالب تجريبي ثان\",\n        \"student_grade\": 10,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 3,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:10:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:10:00.000000Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"withdrawn\",\n    \"source\": \"assistant\",\n    \"students\": [],\n    \"student_data_revision\": 3,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:10:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:10:00.000000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Withdraw one student",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}&student_id={{interest_student_id}}",
+            "description": "Withdraw only the selected student belonging to the current guardian and event; other active students remain. Last student withdraws parent interest. Idempotent retry: unchanged revision. 404 for unknown or out-of-scope student; 422 for interest already linked to booking.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{uchat_api_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 — one sibling remains",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}&student_id={{interest_student_id}}",
+                "description": "Withdraw only the selected student belonging to the current guardian and event; other active students remain. Last student withdraws parent interest. Idempotent retry: unchanged revision. 404 for unknown or out-of-scope student; 422 for interest already linked to booking.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"interested\",\n    \"source\": \"assistant\",\n    \"students\": [\n      {\n        \"id\": 102,\n        \"student_name\": \"طالب تجريبي ثان\",\n        \"student_grade\": 9,\n        \"additional_data\": {}\n      }\n    ],\n    \"student_data_revision\": 3,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:05:00.000000Z\"\n  }\n}"
+            },
+            {
+              "name": "200 — last student withdrawn",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/event-interests?event_slug={{event_slug}}&student_id={{interest_student_id}}",
+                "description": "Withdraw only the selected student belonging to the current guardian and event; other active students remain. Last student withdraws parent interest. Idempotent retry: unchanged revision. 404 for unknown or out-of-scope student; 422 for interest already linked to booking.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 41,\n    \"status\": \"withdrawn\",\n    \"source\": \"assistant\",\n    \"students\": [],\n    \"student_data_revision\": 4,\n    \"preferred_contact_channel\": \"whatsapp\",\n    \"source_reference\": \"example-chat-1\",\n    \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"last_expressed_at\": \"2026-12-29T08:10:00.000000Z\",\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\"\n    },\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:10:00.000000Z\"\n  }\n}"
             }
           ]
         }
@@ -2259,7 +2440,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/bookings?per_page=15",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2271,7 +2452,51 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 — list contract statuses",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings?per_page=15",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 301,\n      \"customer_id\": 50,\n      \"event_id\": 42,\n      \"reference\": \"BRH-BKG-EXAMPLE\",\n      \"state\": \"approved\",\n      \"contract_status\": \"not_required\",\n      \"state_label\": \"معتمد\",\n      \"reviewed_at\": \"2026-12-30T12:00:00.000000Z\",\n      \"unit_price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"family_member_count\": 1,\n      \"subtotal_baisa\": 4900,\n      \"discount_id\": null,\n      \"coupon_id\": null,\n      \"coupon_code\": null,\n      \"discount_name\": null,\n      \"discount_source\": null,\n      \"discount_amount_baisa\": 0,\n      \"total_baisa\": 4900,\n      \"cancellation\": null,\n      \"created_at\": \"2026-12-30T11:00:00.000000Z\",\n      \"updated_at\": \"2026-12-30T12:00:00.000000Z\",\n      \"event\": {\n        \"id\": 42,\n        \"name\": \"Synthetic program\",\n        \"slug\": \"synthetic-program\",\n        \"type\": \"camp\",\n        \"status\": \"published\",\n        \"enrollment_status\": \"booking_open\",\n        \"enrollment_status_label\": \"الحجز مفتوح\",\n        \"can_express_interest\": true,\n        \"interest_requires_student\": false,\n        \"interest_minimum_grade\": null,\n        \"interest_maximum_grade\": null,\n        \"interest_extra_fields\": [],\n        \"can_book\": true,\n        \"primary_action\": {\n          \"type\": \"book\",\n          \"label\": \"احجز الآن\"\n        },\n        \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n        \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n        \"event_date\": \"2027-01-06\",\n        \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n        \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n        \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n        \"minimum_age\": 11,\n        \"maximum_age\": 19,\n        \"seat_capacity\": 120,\n        \"remaining_seats\": 120,\n        \"price_baisa\": 4900,\n        \"currency\": \"OMR\",\n        \"price_tiers\": [],\n        \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n        \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n        \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n        \"contract_terms_html\": null,\n        \"available_discounts\": [],\n        \"payment_plans\": [],\n        \"priority\": 100,\n        \"requires_contract\": false\n      },\n      \"family_members\": [\n        {\n          \"booking_family_member_id\": 501,\n          \"id\": 201,\n          \"name\": \"طالب تجريبي\",\n          \"birth_date\": \"2014-06-15\"\n        }\n      ],\n      \"payment_schedule\": null\n    },\n    {\n      \"id\": 302,\n      \"customer_id\": 50,\n      \"event_id\": 42,\n      \"reference\": \"BRH-BKG-EXAMPLE-2\",\n      \"state\": \"approved\",\n      \"contract_status\": \"signed\",\n      \"state_label\": \"معتمد\",\n      \"reviewed_at\": \"2026-12-30T12:00:00.000000Z\",\n      \"unit_price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"family_member_count\": 1,\n      \"subtotal_baisa\": 4900,\n      \"discount_id\": null,\n      \"coupon_id\": null,\n      \"coupon_code\": null,\n      \"discount_name\": null,\n      \"discount_source\": null,\n      \"discount_amount_baisa\": 0,\n      \"total_baisa\": 4900,\n      \"cancellation\": null,\n      \"created_at\": \"2026-12-30T11:00:00.000000Z\",\n      \"updated_at\": \"2026-12-30T12:00:00.000000Z\",\n      \"event\": {\n        \"id\": 42,\n        \"name\": \"Synthetic program\",\n        \"slug\": \"synthetic-program\",\n        \"type\": \"camp\",\n        \"status\": \"published\",\n        \"enrollment_status\": \"booking_open\",\n        \"enrollment_status_label\": \"الحجز مفتوح\",\n        \"can_express_interest\": true,\n        \"interest_requires_student\": false,\n        \"interest_minimum_grade\": null,\n        \"interest_maximum_grade\": null,\n        \"interest_extra_fields\": [],\n        \"can_book\": true,\n        \"primary_action\": {\n          \"type\": \"book\",\n          \"label\": \"احجز الآن\"\n        },\n        \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n        \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n        \"event_date\": \"2027-01-06\",\n        \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n        \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n        \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n        \"minimum_age\": 11,\n        \"maximum_age\": 19,\n        \"seat_capacity\": 120,\n        \"remaining_seats\": 120,\n        \"price_baisa\": 4900,\n        \"currency\": \"OMR\",\n        \"price_tiers\": [],\n        \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n        \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n        \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n        \"contract_terms_html\": \"<p>Synthetic contract terms</p>\",\n        \"available_discounts\": [],\n        \"payment_plans\": [],\n        \"priority\": 100,\n        \"requires_contract\": true\n      },\n      \"family_members\": [\n        {\n          \"booking_family_member_id\": 501,\n          \"id\": 201,\n          \"name\": \"طالب تجريبي\",\n          \"birth_date\": \"2014-06-15\"\n        }\n      ],\n      \"payment_schedule\": null\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/integrations/uchat/bookings?page=1\",\n    \"last\": \"https://example.invalid/api/v1/integrations/uchat/bookings?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [],\n    \"path\": \"https://example.invalid/api/v1/integrations/uchat/bookings\",\n    \"per_page\": 15,\n    \"to\": 2,\n    \"total\": 2\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Create customer booking",
@@ -2309,7 +2534,7 @@
               }
             },
             "url": "{{base_url}}/api/v1/integrations/uchat/bookings",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2321,7 +2546,68 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "201 — pending review, contract required",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{booking_idempotency_key}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"event_id\": 1,\n  \"family_member_ids\": [\n    1,\n    2\n  ],\n  \"coupon_code\": \"{{coupon_code}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 301,\n    \"customer_id\": 50,\n    \"event_id\": 42,\n    \"reference\": \"BRH-BKG-EXAMPLE\",\n    \"state\": \"pending_review\",\n    \"contract_status\": \"pending\",\n    \"state_label\": \"قيد المراجعة\",\n    \"reviewed_at\": null,\n    \"unit_price_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"family_member_count\": 1,\n    \"subtotal_baisa\": 4900,\n    \"discount_id\": null,\n    \"coupon_id\": null,\n    \"coupon_code\": null,\n    \"discount_name\": null,\n    \"discount_source\": null,\n    \"discount_amount_baisa\": 0,\n    \"total_baisa\": 4900,\n    \"cancellation\": null,\n    \"created_at\": \"2026-12-30T11:00:00.000000Z\",\n    \"updated_at\": \"2026-12-30T12:00:00.000000Z\",\n    \"event\": {\n      \"id\": 42,\n      \"name\": \"Synthetic program\",\n      \"slug\": \"synthetic-program\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"booking_open\",\n      \"enrollment_status_label\": \"الحجز مفتوح\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": false,\n      \"interest_minimum_grade\": null,\n      \"interest_maximum_grade\": null,\n      \"interest_extra_fields\": [],\n      \"can_book\": true,\n      \"primary_action\": {\n        \"type\": \"book\",\n        \"label\": \"احجز الآن\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n      \"contract_terms_html\": \"<p>Synthetic contract terms</p>\",\n      \"available_discounts\": [],\n      \"payment_plans\": [],\n      \"priority\": 100,\n      \"requires_contract\": true\n    },\n    \"family_members\": [\n      {\n        \"booking_family_member_id\": 501,\n        \"id\": 201,\n        \"name\": \"طالب تجريبي\",\n        \"birth_date\": \"2014-06-15\"\n      }\n    ],\n    \"payment_schedule\": null\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Show customer booking",
@@ -2342,7 +2628,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2354,7 +2640,137 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "200 — no contract required",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 301,\n    \"customer_id\": 50,\n    \"event_id\": 42,\n    \"reference\": \"BRH-BKG-EXAMPLE\",\n    \"state\": \"approved\",\n    \"contract_status\": \"not_required\",\n    \"state_label\": \"معتمد\",\n    \"reviewed_at\": \"2026-12-30T12:00:00.000000Z\",\n    \"unit_price_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"family_member_count\": 1,\n    \"subtotal_baisa\": 4900,\n    \"discount_id\": null,\n    \"coupon_id\": null,\n    \"coupon_code\": null,\n    \"discount_name\": null,\n    \"discount_source\": null,\n    \"discount_amount_baisa\": 0,\n    \"total_baisa\": 4900,\n    \"cancellation\": null,\n    \"created_at\": \"2026-12-30T11:00:00.000000Z\",\n    \"updated_at\": \"2026-12-30T12:00:00.000000Z\",\n    \"event\": {\n      \"id\": 42,\n      \"name\": \"Synthetic program\",\n      \"slug\": \"synthetic-program\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"booking_open\",\n      \"enrollment_status_label\": \"الحجز مفتوح\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": false,\n      \"interest_minimum_grade\": null,\n      \"interest_maximum_grade\": null,\n      \"interest_extra_fields\": [],\n      \"can_book\": true,\n      \"primary_action\": {\n        \"type\": \"book\",\n        \"label\": \"احجز الآن\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n      \"contract_terms_html\": null,\n      \"available_discounts\": [],\n      \"payment_plans\": [],\n      \"priority\": 100,\n      \"requires_contract\": false\n    },\n    \"family_members\": [\n      {\n        \"booking_family_member_id\": 501,\n        \"id\": 201,\n        \"name\": \"طالب تجريبي\",\n        \"birth_date\": \"2014-06-15\"\n      }\n    ],\n    \"payment_schedule\": null\n  }\n}"
+            },
+            {
+              "name": "200 — signature pending",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 301,\n    \"customer_id\": 50,\n    \"event_id\": 42,\n    \"reference\": \"BRH-BKG-EXAMPLE\",\n    \"state\": \"approved\",\n    \"contract_status\": \"pending\",\n    \"state_label\": \"معتمد\",\n    \"reviewed_at\": \"2026-12-30T12:00:00.000000Z\",\n    \"unit_price_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"family_member_count\": 1,\n    \"subtotal_baisa\": 4900,\n    \"discount_id\": null,\n    \"coupon_id\": null,\n    \"coupon_code\": null,\n    \"discount_name\": null,\n    \"discount_source\": null,\n    \"discount_amount_baisa\": 0,\n    \"total_baisa\": 4900,\n    \"cancellation\": null,\n    \"created_at\": \"2026-12-30T11:00:00.000000Z\",\n    \"updated_at\": \"2026-12-30T12:00:00.000000Z\",\n    \"event\": {\n      \"id\": 42,\n      \"name\": \"Synthetic program\",\n      \"slug\": \"synthetic-program\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"booking_open\",\n      \"enrollment_status_label\": \"الحجز مفتوح\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": false,\n      \"interest_minimum_grade\": null,\n      \"interest_maximum_grade\": null,\n      \"interest_extra_fields\": [],\n      \"can_book\": true,\n      \"primary_action\": {\n        \"type\": \"book\",\n        \"label\": \"احجز الآن\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n      \"contract_terms_html\": \"<p>Synthetic contract terms</p>\",\n      \"available_discounts\": [],\n      \"payment_plans\": [],\n      \"priority\": 100,\n      \"requires_contract\": true\n    },\n    \"family_members\": [\n      {\n        \"booking_family_member_id\": 501,\n        \"id\": 201,\n        \"name\": \"طالب تجريبي\",\n        \"birth_date\": \"2014-06-15\"\n      }\n    ],\n    \"payment_schedule\": null\n  }\n}"
+            },
+            {
+              "name": "200 — all contracts signed",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}",
+                "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. contract_status is not_required/pending/signed; frozen requirement at approval. Treat state and contract_status separately.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{uchat_api_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": 301,\n    \"customer_id\": 50,\n    \"event_id\": 42,\n    \"reference\": \"BRH-BKG-EXAMPLE\",\n    \"state\": \"approved\",\n    \"contract_status\": \"signed\",\n    \"state_label\": \"معتمد\",\n    \"reviewed_at\": \"2026-12-30T12:00:00.000000Z\",\n    \"unit_price_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"family_member_count\": 1,\n    \"subtotal_baisa\": 4900,\n    \"discount_id\": null,\n    \"coupon_id\": null,\n    \"coupon_code\": null,\n    \"discount_name\": null,\n    \"discount_source\": null,\n    \"discount_amount_baisa\": 0,\n    \"total_baisa\": 4900,\n    \"cancellation\": null,\n    \"created_at\": \"2026-12-30T11:00:00.000000Z\",\n    \"updated_at\": \"2026-12-30T12:00:00.000000Z\",\n    \"event\": {\n      \"id\": 42,\n      \"name\": \"Synthetic program\",\n      \"slug\": \"synthetic-program\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"booking_open\",\n      \"enrollment_status_label\": \"الحجز مفتوح\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": false,\n      \"interest_minimum_grade\": null,\n      \"interest_maximum_grade\": null,\n      \"interest_extra_fields\": [],\n      \"can_book\": true,\n      \"primary_action\": {\n        \"type\": \"book\",\n        \"label\": \"احجز الآن\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n      \"contract_terms_html\": \"<p>Synthetic contract terms</p>\",\n      \"available_discounts\": [],\n      \"payment_plans\": [],\n      \"priority\": 100,\n      \"requires_contract\": true\n    },\n    \"family_members\": [\n      {\n        \"booking_family_member_id\": 501,\n        \"id\": 201,\n        \"name\": \"طالب تجريبي\",\n        \"birth_date\": \"2014-06-15\"\n      }\n    ],\n    \"payment_schedule\": null\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Initiate booking payment",
@@ -2388,7 +2804,7 @@
               }
             },
             "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/payments",
-            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل.",
+            "description": "عقد UChat الموحد: Bearer وX-WhatsApp-Phone مطلوبان. المبالغ في Responses وWebhooks هي integer baisa. راجع docs/integrations/uchat.md للتفاصيل. Only initiate when approved and contracts satisfied (not_required or signed); no signature webhook for not_required.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3643,7 +4059,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/events?per_page=15",
-            "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat.",
+            "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat. requires_contract true/false/null; can_book reflects readiness.",
             "auth": {
               "type": "noauth"
             }
@@ -3679,7 +4095,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"price\": \"4.900\",\n      \"priority\": 100\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"type\": \"camp\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"enrollment_status_label\": \"استقبال المهتمين\",\n      \"can_express_interest\": true,\n      \"interest_requires_student\": true,\n      \"interest_minimum_grade\": 7,\n      \"interest_maximum_grade\": 12,\n      \"can_book\": false,\n      \"primary_action\": {\n        \"type\": \"express_interest\",\n        \"label\": \"أبدِ اهتمامك\"\n      },\n      \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n      \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n      \"event_date\": \"2027-01-06\",\n      \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"minimum_age\": 11,\n      \"maximum_age\": 19,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"price\": \"4.900\",\n      \"priority\": 100,\n      \"requires_contract\": null\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://example.invalid/api/v1/events?page=1\",\n    \"last\": \"https://example.invalid/api/v1/events?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 1,\n    \"links\": [\n      {\n        \"url\": null,\n        \"label\": \"&laquo; Previous\",\n        \"active\": false,\n        \"page\": null\n      },\n      {\n        \"url\": \"https://example.invalid/api/v1/events?page=1\",\n        \"label\": \"1\",\n        \"active\": true,\n        \"page\": 1\n      },\n      {\n        \"url\": null,\n        \"label\": \"Next &raquo;\",\n        \"active\": false,\n        \"page\": null\n      }\n    ],\n    \"path\": \"https://example.invalid/api/v1/events\",\n    \"per_page\": 15,\n    \"to\": 1,\n    \"total\": 1\n  }\n}"
             }
           ]
         },
@@ -3698,7 +4114,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/events/{{event_slug}}",
-            "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat.",
+            "description": "Public event discovery; no UChat token. Price is decimal string OMR, not integer baisa. Grade and date fields as shown; interest_extra_fields is UChat-only.\n\nContract 1.16.4: priority is integer 0–1000 (higher first); lists sort priority DESC, starts_at ASC, id ASC. Only published events match. Quran course remains interest_open, capacity 120, 09:00–13:00 Muscat. requires_contract true/false/null; can_book reflects readiness.",
             "auth": {
               "type": "noauth"
             }
@@ -3734,7 +4150,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": 12,\n    \"name\": \"كيف أحفظ القرآن؟\",\n    \"slug\": \"quran-memorization-2027\",\n    \"type\": \"camp\",\n    \"status\": \"published\",\n    \"enrollment_status\": \"interest_open\",\n    \"enrollment_status_label\": \"استقبال المهتمين\",\n    \"can_express_interest\": true,\n    \"interest_requires_student\": true,\n    \"interest_minimum_grade\": 7,\n    \"interest_maximum_grade\": 12,\n    \"can_book\": false,\n    \"primary_action\": {\n      \"type\": \"express_interest\",\n      \"label\": \"أبدِ اهتمامك\"\n    },\n    \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n    \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n    \"event_date\": \"2027-01-06\",\n    \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n    \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n    \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n    \"minimum_age\": 11,\n    \"maximum_age\": 19,\n    \"seat_capacity\": 120,\n    \"remaining_seats\": 120,\n    \"currency\": \"OMR\",\n    \"price_tiers\": [],\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"price\": \"4.900\",\n    \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n    \"contract_terms_html\": null,\n    \"available_discounts\": [],\n    \"payment_plans\": [],\n    \"priority\": 100\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": 12,\n    \"name\": \"كيف أحفظ القرآن؟\",\n    \"slug\": \"quran-memorization-2027\",\n    \"type\": \"camp\",\n    \"status\": \"published\",\n    \"enrollment_status\": \"interest_open\",\n    \"enrollment_status_label\": \"استقبال المهتمين\",\n    \"can_express_interest\": true,\n    \"interest_requires_student\": true,\n    \"interest_minimum_grade\": 7,\n    \"interest_maximum_grade\": 12,\n    \"can_book\": false,\n    \"primary_action\": {\n      \"type\": \"express_interest\",\n      \"label\": \"أبدِ اهتمامك\"\n    },\n    \"excerpt\": \"دورة عملية لحفظ القرآن.\",\n    \"location\": \"مخيم بيرحاء، إبراء، سلطنة عُمان\",\n    \"event_date\": \"2027-01-06\",\n    \"schedule_text\": \"الأربعاء ٦ يناير ٢٠٢٧م (٢٧ رجب ١٤٤٨هـ)؛ من التاسعة ضحى إلى الواحدة ظهرًا.\",\n    \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n    \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n    \"minimum_age\": 11,\n    \"maximum_age\": 19,\n    \"seat_capacity\": 120,\n    \"remaining_seats\": 120,\n    \"currency\": \"OMR\",\n    \"price_tiers\": [],\n    \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"updated_at\": \"2026-12-29T08:00:00.000000Z\",\n    \"price\": \"4.900\",\n    \"description_html\": \"<p>دورة عملية لحفظ القرآن للذكور في الصفوف 7–12.</p>\",\n    \"contract_terms_html\": null,\n    \"available_discounts\": [],\n    \"payment_plans\": [],\n    \"priority\": 100,\n    \"requires_contract\": null\n  }\n}"
             }
           ]
         }
@@ -3742,7 +4158,7 @@
     },
     {
       "name": "Webhook reference (non-executable examples)",
-      "description": "Reference only — no runnable outbound requests. All values are illustrative. Same configured UCHAT_WEBHOOK_URL, Authorization Bearer UCHAT_WEBHOOK_BEARER_TOKEN and Signature (HMAC SHA-256 over exact raw JSON body). Deduplicate by environment and delivery_id; retain highest student_data_revision per interest.id. Actor/domain only when BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED=true. No webhook on identical retry or DELETE.\n\n### interest.created\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 501,\n  \"event\": \"interest.created\",\n  \"occurred_at\": \"2026-12-29T08:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 1,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 502,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        },\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 2,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\"\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n\n### event.updated (priority-only staff edit)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 503,\n  \"event\": \"event.updated\",\n  \"occurred_at\": \"2026-12-29T12:15:00.000000Z\",\n  \"customer_phone\": null,\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"admin\",\n    \"name\": \"مسؤول تجريبي\"\n  },\n  \"data\": {\n    \"changed_fields\": [\n      \"priority\"\n    ],\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"priority\": 250,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"discounts\": []\n    }\n  }\n}\n```\n\n### customer.magic_link.requested (private delivery workflow only; never log or pass to model)\n\nDedicated HTTPS URL, distinct private Bearer and HMAC-SHA256 Signature over raw JSON; stable UUID delivery id. Send full link including fragment only to customer_phone; 2xx after accepting WhatsApp send. Invalid illustrative link only. Do not route to common UChat reporting webhook.\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": \"befc1fbc-a869-479a-8665-5f79498df016\",\n  \"event\": \"customer.magic_link.requested\",\n  \"domain\": \"identity\",\n  \"occurred_at\": \"2026-12-29T13:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"data\": {\n    \"verification\": {\n      \"url\": \"https://example.invalid/customer/magic-link/confirm#EXAMPLE-NOT-A-VALID-TOKEN\",\n      \"expires_at\": \"2026-12-29T13:10:00.000000Z\"\n    }\n  }\n}\n```\n",
+      "description": "Reference only — no runnable outbound requests. All values are illustrative. Same configured UCHAT_WEBHOOK_URL, Authorization Bearer UCHAT_WEBHOOK_BEARER_TOKEN and Signature (HMAC SHA-256 over exact raw JSON body). Deduplicate by environment and delivery_id; retain highest student_data_revision per interest.id. Actor/domain only when BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED=true. No webhook on identical retry. A meaningful partial/full DELETE emits interest.updated with active-only students and incremented revision.\n\n### interest.created\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 501,\n  \"event\": \"interest.created\",\n  \"occurred_at\": \"2026-12-29T08:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 1,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 502,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        },\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 2,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n\n### event.updated (priority-only staff edit)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 503,\n  \"event\": \"event.updated\",\n  \"occurred_at\": \"2026-12-29T12:15:00.000000Z\",\n  \"customer_phone\": null,\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"admin\",\n    \"name\": \"مسؤول تجريبي\"\n  },\n  \"data\": {\n    \"changed_fields\": [\n      \"priority\"\n    ],\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"priority\": 250,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"discounts\": [],\n      \"requires_contract\": null\n    }\n  }\n}\n```\n\n### customer.magic_link.requested (private delivery workflow only; never log or pass to model)\n\nDedicated HTTPS URL, distinct private Bearer and HMAC-SHA256 Signature over raw JSON; stable UUID delivery id. Send full link including fragment only to customer_phone; 2xx after accepting WhatsApp send. Invalid illustrative link only. Do not route to common UChat reporting webhook.\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": \"befc1fbc-a869-479a-8665-5f79498df016\",\n  \"event\": \"customer.magic_link.requested\",\n  \"domain\": \"identity\",\n  \"occurred_at\": \"2026-12-29T13:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"data\": {\n    \"verification\": {\n      \"url\": \"https://example.invalid/customer/magic-link/confirm#EXAMPLE-NOT-A-VALID-TOKEN\",\n      \"expires_at\": \"2026-12-29T13:10:00.000000Z\"\n    }\n  }\n}\n```\n\n### interest.updated (one student withdrawn)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 504,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 3,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated (full withdrawal)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 505,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"withdrawn\",\n      \"source\": \"assistant\",\n      \"students\": [],\n      \"student_data_revision\": 4,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### booking.approved (contract-free booking; excerpt)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 506,\n  \"event\": \"booking.approved\",\n  \"occurred_at\": \"2026-12-30T12:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"admin\",\n    \"name\": \"مسؤول تجريبي\"\n  },\n  \"data\": {\n    \"booking\": {\n      \"id\": 301,\n      \"reference\": \"BRH-BKG-EXAMPLE\",\n      \"status\": \"approved\",\n      \"contract_status\": \"not_required\"\n    },\n    \"event\": {\n      \"id\": 42,\n      \"name\": \"Synthetic program\",\n      \"requires_contract\": false\n    }\n  }\n}\n```\n",
       "item": []
     }
   ]

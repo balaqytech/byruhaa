@@ -29,18 +29,16 @@ afterEach(function () {
     Carbon::setTestNow();
 });
 
-test('homepage loads with three destination cards and assistant help', function () {
+test('fallback homepage loads with three destination cards and assistant help', function () {
+    Event::query()->where('slug', 'quran-memorization-2027')->update(['status' => EventStatus::Draft]);
     $rabbaniyeen = Event::query()->where('slug', 'rabbaniyeen')->firstOrFail();
     $response = $this->get(route('home'));
 
     $response->assertSuccessful()
         ->assertSee('كلُّ البرامج بقيادة')
         ->assertSeeInOrder(['data-home-destination="rabbaniyeen"', 'data-home-destination="quran-course"', 'data-home-destination="coffee"'], false)
-        ->assertSee(route('events.show', ['event' => 'quran-memorization-2027']), false)
-        ->assertSee(route('events.show', ['event' => 'quran-memorization-2027']).'#course-interest', false)
-        ->assertSee('كيف أحفظ القرآن؟')
-        ->assertSee('إبداء الاهتمام فقط · دون دفع')
-        ->assertSee(asset('images/quran-memorization-2027/instructor.webp'), false)
+        ->assertSee('فعاليات بيرحاء')
+        ->assertSee(asset('images/quran-memorization-2027/camp-illustration.svg'), false)
         ->assertSee('WEB-RB')->assertSee('WEB-COFFEE')
         ->assertDontSee('WEB-UMRAH')
         ->assertDontSee(route('events.show', ['event' => 'umrah-siyada-1448']), false)
@@ -56,7 +54,7 @@ test('homepage loads with three destination cards and assistant help', function 
     expect(substr_count($response->getContent(), 'data-home-destination='))->toBe(3);
 });
 
-test('homepage stays normal and promotes the published course without changing Umrah', function (): void {
+test('published Quran course is the homepage until unpublished without changing Umrah', function (): void {
     $this->travelTo(Carbon::parse('2026-12-29 10:00:00', 'Asia/Muscat'));
     $course = Event::query()->where('slug', 'quran-memorization-2027')->sole();
     $umrah = Event::query()->where('slug', 'umrah-siyada-1448')->sole();
@@ -64,10 +62,9 @@ test('homepage stays normal and promotes the published course without changing U
     $course->update(['price_baisa' => 4900]);
     $this->get(route('home'))
         ->assertOk()
-        ->assertViewIs('pages.public.site.home')
-        ->assertSee(route('events.show', $course).'#course-interest', false)
+        ->assertViewIs('pages.public.site.events.landings.quran-memorization-2027')
         ->assertSee('4.900')
-        ->assertSee('إبداء الاهتمام فقط · دون دفع')
+        ->assertSee('إبداء الاهتمام مجاني')
         ->assertDontSee('WEB-UMRAH')
         ->assertDontSee(route('events.show', $umrah), false);
 
@@ -78,9 +75,9 @@ test('homepage stays normal and promotes the published course without changing U
     $course->update(['enrollment_status' => EventEnrollmentStatus::BookingClosed]);
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee(route('events.show', $course), false)
-        ->assertDontSee('#course-interest', false)
-        ->assertDontSee('إبداء الاهتمام فقط · دون دفع');
+        ->assertViewIs('pages.public.site.events.landings.quran-memorization-2027')
+        ->assertSee('استقبال الاهتمام غير متاح حاليًا')
+        ->assertDontSee('data-course-interest', false);
 
     $course->update(['status' => EventStatus::Draft]);
     $this->get(route('home'))
@@ -96,7 +93,7 @@ test('Umrah Siyada is published with the launch page and the approved booking pr
     $event = Event::query()->where('slug', 'umrah-siyada-1448')->sole();
     expect($event->status)->toBe(EventStatus::Published)->and($event->seat_capacity)->toBe(40);
 
-    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home')->assertSee('data-home-destination="quran-course"', false);
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.quran-memorization-2027');
 
     $this->get(route('events.show', $event))
         ->assertOk()
@@ -128,10 +125,10 @@ test('Umrah Siyada is published with the launch page and the approved booking pr
     $this->travelTo(Carbon::parse('2026-12-27 00:00:00', 'Asia/Muscat'));
     expect($book(1))->toBe(299000)->and($book(3))->toBe(687000);
     $this->get(route('events.show', $event))->assertOk()->assertDontSee('٢٤٩ ر.ع');
-    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home')->assertSee('data-home-destination="quran-course"', false);
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.quran-memorization-2027');
 
     $this->travelTo(Carbon::parse('2027-01-04 00:00:00', 'Asia/Muscat'));
-    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.home');
+    $this->get(route('home'))->assertOk()->assertViewIs('pages.public.site.events.landings.quran-memorization-2027');
 });
 
 test('Salama is visible immediately in both public layouts', function (): void {
@@ -143,7 +140,8 @@ test('Salama is visible immediately in both public layouts', function (): void {
     }
 });
 
-test('the National Day offer is the homepage until midnight in Oman at the end of November', function (): void {
+test('the National Day offer is the fallback homepage until midnight in Oman at the end of November', function (): void {
+    Event::query()->where('slug', 'quran-memorization-2027')->update(['status' => EventStatus::Draft]);
     $this->travelTo(Carbon::parse('2026-11-30 23:59:59', 'Asia/Muscat'));
     $this->get(route('home'))
         ->assertOk()
@@ -482,7 +480,8 @@ test('landing page registry only exposes registered views that exist', function 
         ->toBe('pages.public.site.events.show');
 });
 
-test('homepage links to the published rabbaniyeen program rather than another featured event', function () {
+test('fallback homepage links to the published rabbaniyeen program rather than another featured event', function () {
+    Event::query()->where('slug', 'quran-memorization-2027')->update(['status' => EventStatus::Draft]);
     $program = Event::query()->where('slug', 'rabbaniyeen')->firstOrFail();
     $nearestEvent = Event::factory()->create([
         'name' => 'Nearest published event',
@@ -497,7 +496,8 @@ test('homepage links to the published rabbaniyeen program rather than another fe
         ->assertDontSee('الباقة المتاحة الآن');
 });
 
-test('homepage keeps the program card usable when the program is unpublished', function () {
+test('fallback homepage keeps the program card usable when the program is unpublished', function () {
+    Event::query()->where('slug', 'quran-memorization-2027')->update(['status' => EventStatus::Draft]);
     $program = Event::query()->where('slug', 'rabbaniyeen')->firstOrFail();
     $program->update(['status' => EventStatus::Draft]);
 

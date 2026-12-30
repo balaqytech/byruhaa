@@ -27,7 +27,7 @@ use function Pest\Laravel\mock;
 
 test('minor login is discoverable from the public footer and customer login form', function (): void {
     config(['byruhaa.minor_accounts.enabled' => true]);
-    $this->get(route('home'))->assertOk()->assertSee('href="'.route('minor.login').'"', false);
+    $this->get(route('events.index'))->assertOk()->assertSee('href="'.route('minor.login').'"', false);
     $response = $this->get(route('login'))->assertOk()->assertSee('للدخول برمز العضوية وكلمة المرور بعد تفعيل الحساب.');
     expect(substr_count($response->getContent(), 'href="'.route('minor.login').'"'))->toBe(2);
     $this->get(route('minor.login'))->assertOk()->assertSee('name="member_code"', false);
@@ -278,7 +278,7 @@ test('an authenticated minor is redirected from the minor login page to their da
         ->get(route('minor.login'))
         ->assertRedirect(route('minor.dashboard'));
 
-    $this->get(route('home'))
+    $this->get(route('events.index'))
         ->assertSuccessful()
         ->assertSee('href="'.route('minor.dashboard').'"', false)
         ->assertDontSee('href="'.route('minor.login').'"', false);

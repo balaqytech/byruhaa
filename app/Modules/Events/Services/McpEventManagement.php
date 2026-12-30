@@ -63,6 +63,7 @@ final class McpEventManagement
             'type' => [Rule::enum(EventType::class)],
             'status' => [Rule::in(['draft', 'published', 'archived'])],
             'enrollment_status' => [Rule::enum(EventEnrollmentStatus::class)],
+            'requires_contract' => ['nullable', 'boolean'],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'location' => ['nullable', 'string', 'max:255'],

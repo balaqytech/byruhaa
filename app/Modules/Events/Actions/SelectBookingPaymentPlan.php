@@ -36,7 +36,7 @@ class SelectBookingPaymentPlan
                 ]);
             }
 
-            if (! $booking->hasSignedContracts()) {
+            if (! $booking->contractsSatisfied()) {
                 throw ValidationException::withMessages([
                     'paymentPlanId' => __('ui.messages.contracts_must_be_signed_for_payment_plan'),
                 ]);

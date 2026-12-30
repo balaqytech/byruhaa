@@ -112,7 +112,7 @@ test('approved course details retain every existing FAQ byte and preserve operat
     $after = str($event->description_html)->after($anchor)->prepend($anchor)->toString();
     expect(trim($after))->toBe(trim($before))->and(substr_count($after, '<h3>'))->toBe(16);
 
-    $event->update(['seat_capacity' => 121, 'enrollment_status' => EventEnrollmentStatus::BookingOpen]);
+    $event->update(['seat_capacity' => 121, 'requires_contract' => false, 'enrollment_status' => EventEnrollmentStatus::BookingOpen]);
     $approved = $event->description_html;
     $migration = require database_path('migrations/2026_12_29_210000_update_quran_course_description.php');
     $migration->up();

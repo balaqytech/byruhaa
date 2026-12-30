@@ -40,6 +40,7 @@ class EventWebhookPayload
                     'id' => $interest->event->id,
                     'name' => $interest->event->name,
                     'slug' => $interest->event->slug,
+                    'requires_contract' => $interest->event->requires_contract,
                     'public_url' => route('events.show', $interest->event),
                 ],
                 'customer' => [
@@ -101,6 +102,7 @@ class EventWebhookPayload
                     'id' => $booking->id,
                     'reference' => $booking->reference,
                     'status' => $booking->state->getValue(),
+                    'contract_status' => $booking->contractStatus(),
                     ...$summary,
                     ...($eventName === 'booking.cancelled' ? ['reason' => $booking->cancellation_reason, 'cancellation_id' => $booking->event?->cancellation?->id] : []),
                     ...($eventName === 'booking.cancelled' && $booking->admin_cancelled_at !== null ? ['refund_review_required' => $booking->refund_review_required] : []),
@@ -109,6 +111,7 @@ class EventWebhookPayload
                 'event' => [
                     'id' => $booking->event?->id,
                     'name' => $booking->event?->name,
+                    'requires_contract' => $booking->event?->requires_contract,
                 ],
                 'customer' => [
                     'id' => $booking->customer?->id,
