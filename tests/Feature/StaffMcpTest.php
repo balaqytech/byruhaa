@@ -208,8 +208,8 @@ test('four tools enforce independent current permissions and booking totals and 
     $detail = staffMcpCall($this, $token, 'get_booking', ['reference' => $booking->reference])
         ->assertJsonPath('result.structuredContent.participant_count', 1)
         ->assertJsonPath('result.structuredContent.reference', $booking->reference);
-    expect(array_keys($detail->json('result.structuredContent')))->toBe(['reference', 'state', 'participant_count', 'event']);
-    expect(array_keys($detail->json('result.structuredContent.event')))->toBe(['slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status']);
+    expect(array_keys($detail->json('result.structuredContent')))->toBe(['reference', 'state', 'contract_status', 'participant_count', 'event']);
+    expect(array_keys($detail->json('result.structuredContent.event')))->toBe(['slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status', 'requires_contract']);
 
     staffMcpCall($this, $eventsToken, 'list_bookings', $filtered)
         ->assertJsonPath('result.isError', true)->assertJsonMissingPath('result.structuredContent');

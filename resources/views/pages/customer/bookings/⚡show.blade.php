@@ -1,9 +1,8 @@
 <?php
 
-use App\Modules\Events\Actions\CreateFullPaymentSchedule;
-use App\Modules\Finance\Actions\InitiateInstallmentPayment;
-use App\Modules\Events\Actions\SelectBookingPaymentPlan;
 use App\Enums\BookingInstallmentState;
+use App\Modules\Events\Actions\CreateFullPaymentSchedule;
+use App\Modules\Events\Actions\SelectBookingPaymentPlan;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingInstallment;
 use App\Modules\Events\Models\EventContract;
@@ -11,6 +10,7 @@ use App\Modules\Events\Models\EventPaymentPlan;
 use App\Modules\Events\Services\ContractRenderer;
 use App\Modules\Events\States\Booking\Approved;
 use App\Modules\Events\States\Contract\AwaitingSignature;
+use App\Modules\Finance\Actions\InitiateInstallmentPayment;
 use Flux\Flux;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -20,8 +20,10 @@ use Livewire\Component;
 use Livewire\Features\SupportRedirects\Redirector;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-new #[Title('تفاصيل الحجز')] class extends Component {
+new #[Title('تفاصيل الحجز')] class extends Component
+{
     public Booking $booking;
+
     public ?int $paymentPlanId = null;
 
     public function mount(Booking $booking): void
@@ -381,7 +383,7 @@ new #[Title('تفاصيل الحجز')] class extends Component {
             @endif
         @else
             <div class="mt-5 rounded-xl border border-dashed border-emerald-900/20 p-5 text-center dark:border-white/15">
-                <flux:text>{{ __('ui.payments.available_after_contracts') }}</flux:text>
+                <flux:text>{{ $booking->contractRequired() ? __('ui.payments.available_after_contracts') : __('ui.payments.available_after_approval') }}</flux:text>
             </div>
         @endif
     </div>
@@ -413,6 +415,8 @@ new #[Title('تفاصيل الحجز')] class extends Component {
 
                         @if ($bookingFamilyMember->contract)
                             <x-status-badge :state="$bookingFamilyMember->contract->state" />
+                        @elseif ($booking->state instanceof Approved && ! $booking->contractRequired())
+                            <x-status-badge color="green">{{ __('ui.bookings.contract_not_required') }}</x-status-badge>
                         @elseif ($booking->state instanceof Approved)
                             <x-status-badge color="amber">{{ __('ui.bookings.contract_pending') }}</x-status-badge>
                         @endif

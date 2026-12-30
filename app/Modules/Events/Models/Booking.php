@@ -269,9 +269,8 @@ class Booking extends Model implements AuditableContract
 
     public function hasSignedContracts(): bool
     {
-        $familyMembers = $this->relationLoaded('familyMembers')
-            ? $this->familyMembers
-            : $this->familyMembers()->with('contract')->get();
+        $this->loadMissing('familyMembers.contract');
+        $familyMembers = $this->familyMembers;
 
         return $familyMembers->isNotEmpty()
             && $familyMembers->every(fn (BookingFamilyMember $familyMember): bool => $familyMember->contract?->state instanceof Signed);

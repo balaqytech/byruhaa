@@ -56,7 +56,7 @@ test('wallet and minor policies are published and discoverable from the public f
         ->assertSee('لا توجد خطوة رمز تحقق منفصلة لإنشاء حساب القائد')
         ->assertDontSee('حساب القاصر');
 
-    $this->get(route('home'))->assertOk()
+    $this->get(route('events.index'))->assertOk()
         ->assertSee(route('policies.show', ['page' => 'wallet']), false)
         ->assertSee(route('policies.show', ['page' => 'student-accounts']), false);
 });
@@ -107,7 +107,7 @@ test('ordinary public page seeding preserves editorial changes and unrelated pag
 
 test('footer policy links have their own navigation column', function (): void {
     $this->seed(PublicPageSeeder::class);
-    $html = $this->get(route('home'))->assertOk()->getContent();
+    $html = $this->get(route('events.index'))->assertOk()->getContent();
     preg_match('/<nav\b[^>]*aria-label="روابط التذييل"[^>]*>(.*?)<\/nav>/s', $html, $siteNavigation);
     preg_match('/<nav\b[^>]*aria-label="السياسات والشروط"[^>]*>(.*?)<\/nav>/s', $html, $policyNavigation);
 

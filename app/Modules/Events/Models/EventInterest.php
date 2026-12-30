@@ -70,6 +70,12 @@ class EventInterest extends Model
     /** @return HasMany<EventInterestStudent, $this> */
     public function students(): HasMany
     {
+        return $this->allStudents()->whereNull('withdrawn_at');
+    }
+
+    /** @return HasMany<EventInterestStudent, $this> */
+    public function allStudents(): HasMany
+    {
         return $this->hasMany(EventInterestStudent::class)->orderBy('id');
     }
 

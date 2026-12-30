@@ -121,8 +121,8 @@ class Event extends Model implements AuditableContract
             if ($minimumGrade < 1 || $maximumGrade > 12 || $minimumGrade > $maximumGrade) {
                 throw ValidationException::withMessages(['interest_minimum_grade' => 'نطاق الصفوف غير صالح.']);
             }
-            if ($event->exists && $event->enrollment_status === EventEnrollmentStatus::BookingOpen
-                && $event->isDirty(['enrollment_status', 'requires_contract', 'contract_terms_html', 'status'])
+            if ($event->enrollment_status === EventEnrollmentStatus::BookingOpen
+                && (! $event->exists || $event->isDirty(['enrollment_status', 'requires_contract', 'contract_terms_html', 'status']))
                 && ! $event->contractConfigurationIsReady()) {
                 throw ValidationException::withMessages(['requires_contract' => 'حدد اشتراط العقد واستكمل نصه إن كان مطلوبًا قبل فتح الحجز.']);
             }

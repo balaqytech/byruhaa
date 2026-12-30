@@ -25,6 +25,10 @@ return new class extends Migration
             }
         });
 
+        // Retain interest registration without advertising an unresolved booking as open.
+        DB::table('events')->whereNull('requires_contract')->where('enrollment_status', 'booking_open')
+            ->update(['enrollment_status' => 'interest_open']);
+
         // Existing generated contracts prove that a contract was required. Preserve their rendered text.
         DB::table('bookings')->whereIn('id', DB::table('booking_family_members')
             ->join('event_contracts', 'event_contracts.booking_family_member_id', '=', 'booking_family_members.id')

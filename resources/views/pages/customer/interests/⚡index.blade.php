@@ -1,7 +1,7 @@
 <?php
 
 use App\Enums\EventInterestStatus;
-use App\Modules\Events\Models\EventInterest;
+use App\Modules\Events\Actions\WithdrawEventInterest;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -12,7 +12,7 @@ new #[Title('اهتماماتي')] class extends Component
     public function withdraw(int $interestId): void
     {
         $interest = Auth::guard('customer')->user()->eventInterests()->findOrFail($interestId);
-        $interest->update(['status' => EventInterestStatus::Withdrawn, 'withdrawn_at' => now()]);
+        app(WithdrawEventInterest::class)->execute($interest);
         Flux::toast(variant: 'success', text: 'تم إلغاء الاهتمام.');
     }
 

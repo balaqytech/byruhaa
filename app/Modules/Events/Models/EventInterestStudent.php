@@ -5,6 +5,7 @@ namespace App\Modules\Events\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -13,8 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $student_grade
  * @property array<string, mixed>|null $additional_data
  * @property string $identity_hash
+ * @property Carbon|null $withdrawn_at
  */
-#[Fillable(['student_name', 'student_grade', 'additional_data', 'identity_hash'])]
+#[Fillable(['student_name', 'student_grade', 'additional_data', 'identity_hash', 'withdrawn_at'])]
 class EventInterestStudent extends Model
 {
     /** @return BelongsTo<EventInterest, $this> */
@@ -25,7 +27,7 @@ class EventInterestStudent extends Model
 
     protected function casts(): array
     {
-        return ['student_grade' => 'integer', 'additional_data' => 'array'];
+        return ['student_grade' => 'integer', 'additional_data' => 'array', 'withdrawn_at' => 'datetime'];
     }
 
     /** @return array{id: int, student_name: string, student_grade: int, additional_data: object} */
