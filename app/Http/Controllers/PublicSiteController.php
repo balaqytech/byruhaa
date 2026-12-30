@@ -21,6 +21,15 @@ class PublicSiteController extends Controller
 
     public function home(): View
     {
+        $quranCourse = Event::query()
+            ->where('slug', 'quran-memorization-2027')
+            ->where('status', EventStatus::Published)
+            ->first();
+
+        if ($quranCourse !== null) {
+            return $this->event($quranCourse);
+        }
+
         $omanTime = now('Asia/Muscat');
 
         if ($omanTime->gte(Carbon::parse('2026-11-25 00:00:00', 'Asia/Muscat'))
@@ -29,10 +38,7 @@ class PublicSiteController extends Controller
         }
 
         return view('pages.public.site.home', [
-            'quranCourse' => Event::query()
-                ->where('slug', 'quran-memorization-2027')
-                ->where('status', EventStatus::Published)
-                ->first(),
+            'quranCourse' => $quranCourse,
             'rabbaniyeen' => Event::query()
                 ->where('slug', 'rabbaniyeen')
                 ->where('status', EventStatus::Published)
