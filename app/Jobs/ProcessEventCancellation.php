@@ -11,6 +11,8 @@ use App\Models\EventCancellation;
 use App\Modules\Affiliates\Models\AffiliateCommission;
 use App\Modules\Events\Actions\ReleaseBookingSeats;
 use App\Modules\Events\Models\Booking;
+use App\Modules\Events\Models\EventAddonOrder;
+use App\Modules\Events\Services\EventAddonRefunds;
 use App\Modules\Events\States\Booking\Approved;
 use App\Modules\Events\States\Booking\Cancelled;
 use App\Modules\Events\States\Booking\PendingReview;
@@ -44,6 +46,7 @@ class ProcessEventCancellation implements ShouldBeUniqueUntilProcessing, ShouldQ
         RefundPayment $refundPayment,
         ReleaseBookingSeats $releaseBookingSeats,
         ReverseAffiliateCommission $reverseAffiliateCommission,
+        ?EventAddonRefunds $addonRefunds = null,
     ): void {
         $cancellation = EventCancellation::query()->with('event')->findOrFail($this->eventCancellationId);
         $cancellation->forceFill([
@@ -61,6 +64,15 @@ class ProcessEventCancellation implements ShouldBeUniqueUntilProcessing, ShouldQ
             } catch (Throwable $exception) {
                 report($exception);
                 $errors[] = ['booking_id' => $booking->id, 'message' => $exception->getMessage()];
+            }
+        }
+
+        foreach ($bookings as $booking) {
+            try {
+                ($addonRefunds ?? app(EventAddonRefunds::class))->cancelBooking($booking, $cancellation->reason, autoRefund: true);
+            } catch (Throwable $exception) {
+                report($exception);
+                $errors[] = ['booking_id' => $booking->id, 'message' => 'Event add-on cancellation needs attention.'];
             }
         }
 
@@ -190,10 +202,11 @@ class ProcessEventCancellation implements ShouldBeUniqueUntilProcessing, ShouldQ
     /** @return Builder<Payment> */
     private function eventPayments(EventCancellation $cancellation): Builder
     {
-        return Payment::query()->whereHas(
-            'bookingInstallment.paymentSchedule.booking',
-            fn ($query) => $query->where('event_id', $cancellation->event_id),
-        );
+        return Payment::query()->where(function ($query) use ($cancellation): void {
+            $query->whereHas('bookingInstallment.paymentSchedule.booking', fn ($bookingQuery) => $bookingQuery->where('event_id', $cancellation->event_id))
+                ->orWhere(fn ($addonQuery) => $addonQuery->where('subject_type', 'event_addon_order')->whereIn('subject_reference',
+                    EventAddonOrder::query()->whereHas('booking', fn ($bookingQuery) => $bookingQuery->where('event_id', $cancellation->event_id))->select('reference')));
+        });
     }
 
     /** @return Builder<Payment> */

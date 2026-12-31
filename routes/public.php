@@ -7,9 +7,26 @@ use App\Http\Controllers\RabbaniyeenInterestController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\CaptureAffiliateReferral;
 use App\Modules\Content\Http\Controllers\PublicPageController;
+use App\Modules\Events\Models\EventAddonOrder;
+use App\Modules\Events\Services\EventAddonPayments;
+use App\Modules\Finance\Contracts\PaymentService;
 use Illuminate\Support\Facades\Route;
 
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('event-addon-orders/{reference}/payment-result', function (string $reference) {
+    $order = EventAddonOrder::query()->where('reference', $reference)->firstOrFail();
+
+    try {
+        $verification = app(PaymentService::class)->verifySubject('event_addon_order', $order->reference);
+        if ($verification?->status === 'paid') {
+            app(EventAddonPayments::class)->confirm($verification);
+        }
+    } catch (Throwable $exception) {
+        report($exception);
+    }
+
+    return redirect()->route('customer.bookings.addons', ['reference' => $order->booking->reference]);
+})->middleware(['signed', 'throttle:30,1'])->name('event-addon-orders.payment-result');
 
 Route::middleware(CaptureAffiliateReferral::class)->group(function (): void {
     Route::get('/', [PublicSiteController::class, 'home'])->name('home');

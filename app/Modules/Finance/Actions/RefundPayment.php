@@ -42,7 +42,7 @@ class RefundPayment
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (in_array($payment->subject_type, ['wallet_topup', 'store_order'], true)) {
+            if (in_array($payment->subject_type, ['wallet_topup', 'store_order', 'event_addon_order'], true)) {
                 throw ValidationException::withMessages(['refund' => 'Use Wallet withdrawal or the Store order refund workflow.']);
             }
 

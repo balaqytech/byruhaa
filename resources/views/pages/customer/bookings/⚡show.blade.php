@@ -138,6 +138,8 @@ new #[Title('تفاصيل الحجز')] class extends Component
                 ->oldest('name')
                 ->get(),
             'contractsAreSigned' => $this->booking->contractsSatisfied(),
+            'addonsEligible' => app(\App\Modules\Events\Services\EventAddonCheckout::class)->eligibility($this->booking) === null,
+            'hasAddonOrders' => \App\Modules\Events\Models\EventAddonOrder::query()->where('booking_id', $this->booking->id)->exists(),
             'payableInstallmentId' => $this->booking->paymentSchedule?->installments
                 ->first(fn (BookingInstallment $installment): bool => $installment->state === BookingInstallmentState::Pending)
                 ?->id,
@@ -151,6 +153,11 @@ new #[Title('تفاصيل الحجز')] class extends Component
 }; ?>
 
 <section class="flex flex-col gap-6">
+    @if ($addonsEligible || $hasAddonOrders)
+        <a href="{{ route('customer.bookings.addons', ['reference' => $booking->reference]) }}" class="rounded-xl border border-emerald-600 bg-emerald-50 p-4 font-semibold text-emerald-900">
+            {{ $addonsEligible ? 'أضف إلى مقعدك' : 'عرض طلبات الإضافات' }}
+        </a>
+    @endif
     <div class="overflow-hidden rounded-2xl bg-emerald-900 text-white shadow-sm">
         <div class="p-6 md:p-8">
             <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">

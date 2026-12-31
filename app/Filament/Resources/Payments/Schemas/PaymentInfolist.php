@@ -75,6 +75,14 @@ class PaymentInfolist
                                 Section::make(__('admin.fields.booking'))
                                     ->columns(3)
                                     ->schema([
+                                        TextEntry::make('subject_type')
+                                            ->label(__('event_addons.payment_subject'))
+                                            ->formatStateUsing(fn ($state) => $state === 'event_addon_order' ? __('event_addons.orders_title') : $state)
+                                            ->placeholder('-'),
+                                        TextEntry::make('subject_reference')
+                                            ->label(__('event_addons.payment_subject_reference'))
+                                            ->copyable()
+                                            ->placeholder('-'),
                                         TextEntry::make('bookingInstallment.paymentSchedule.booking.reference')
                                             ->label(__('admin.fields.booking'))
                                             ->url(fn (Payment $record): ?string => $record->bookingInstallment?->paymentSchedule?->booking

@@ -626,3 +626,47 @@ Enable BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED independently of access to the admi
 n8n: separate the existing verification/OTP paths from the reporting intake. Preserve the exact raw-body signature verification, reject unexpected delivery sources, and deduplicate using environment and delivery_id. Do not have a cancellation automation run on a rejected booking unless that is explicitly intended. Enable the outbound-events flag only after testing the destination with a staging replay/sample of each priority event. Keep the WhatsApp approval endpoint disabled until the separate authenticated owner confirmation flow has passed staging.
 
 Installment reminders, administrative customer-change/deletion events, and optional wallet adjustments are subsequent work. An accepted account-delete request is not proof that customer data was deleted. Store refunds continue to use their existing dedicated event family.
+
+## Event Add-ons (new feature, separate from coffee catalog)
+
+Status: implementation on feature/event-addons, sales disabled by default. Enable the global setting and the event-specific policy only after deployment, review and successful end-to-end tests. The Quran event's sale closes at `2027-01-04T09:00:00+04:00` (Muscat); a checkout created before closing receives the configured grace period, default 45 minutes. All purchase and refund amounts use integer OMR baisa.
+
+Use the established UChat Bearer authentication, `X-WhatsApp-Phone` and `Accept-Language`; the customer ID is derived from the authenticated integration and never supplied by the caller. No minor can purchase for another booking. All references refer to paid, confirmed bookings and participant IDs are `booking_family_member_id`, not the family member master ID. Event amounts and original booking/contract/installments are unchanged.
+
+| Method | Path (relative to /api/v1/integrations/uchat) | Request |
+|---|---|---|
+| GET | /bookings/{reference}/addons | none; eligibility, close time, participant catalog and existing choices |
+| GET | /bookings/{reference}/addon-cart | none; cart revision, quote_hash, totals, validation |
+| PUT | /bookings/{reference}/addon-cart/items | booking_family_member_id, addon_id; one line per pair |
+| DELETE | /bookings/{reference}/addon-cart/items/{line_id} | none |
+| POST | /bookings/{reference}/addon-orders | Idempotency-Key header; cart_revision and quote_hash from fresh cart |
+| POST | /addon-orders/{reference}/payment | none; payment reference and checkout_url |
+| GET | /addon-orders/{reference} | none; payment and line status |
+| POST | /addon-orders/{reference}/refund-requests | Idempotency-Key header; line_ids array and reason; only requests Finance review |
+
+Cart selection body (synthetic):
+```json
+{"booking_family_member_id":41,"addon_id":12}
+```
+The cart returns `data.revision`, `data.quote_hash`, `data.valid`, `data.errors`, `data.lines`, `data.total_baisa` and `data.currency`. A line ID is stable for this cart. Read a fresh quote before checkout. The server recomputes prices, capacity and prerequisites and refuses stale quotes. The order response is 201 on creation and 200 on same-key replay. A changed input with reused key or stale quote returns HTTP 409 (`idempotency_conflict`). Use 422 validation errors for closed sales, missing prerequisites, ineligible booking or unavailable capacity. A different guardian's booking/order is 404. Do not blindly retry a payment marked `payment_review_required`; ask Finance to reconcile.
+
+Payment body is empty. Example confirmed order status:
+```json
+{"data":{"reference":"10000099","booking_reference":"10000042","status":"paid","total_baisa":4900,"currency":"OMR","payment_reference":"10000100","expires_at":"2027-01-04T05:40:00+00:00","paid_at":"2027-01-04T05:05:00+00:00","paid_baisa":4900,"refunded_baisa":0,"refund_requests":[],"lines":[{"id":91,"booking_family_member_id":41,"participant_name":"Synthetic student","addon_id":12,"code":"overnight","name":"Overnight","amount_baisa":4900,"status":"paid"}]}}
+```
+Example refund request to Finance: `{"line_ids":[91],"reason":"Guardian requests cancellation"}`. No direct gateway refund by Salma. Status `pending_review`, `processing`, `manual_required`, `refunded`, `rejected`; never claim money returned merely because an order was cancelled.
+
+A fully paid eligible booking exposes can_purchase_addons: true and addons_url in the booking response and in the final booking payment.paid webhook. The add-on catalog also returns addons_url; the URL stays authenticated and does not grant access by itself. When disabled or ineligible the booking response sets can_purchase_addons: false, addons_url: null. Order responses additionally expose paid_baisa, refunded_baisa (for the original capture), and refund_requests with reference, status, requested_baisa, and line_ids. Late or duplicate captured payments create a Finance review automatically; an extra-capture refund has no service lines and does not cancel the original confirmed services.
+
+The web page for an owned booking is `/customer/bookings/{reference}/addons` (customer session or login with existing Magic Link). API does not depend on this browser path. Both use the same service and actual booking participant records.
+
+### Webhooks (signed, same outbound endpoint)
+
+`event_addon_order.created`, `event_addon_order.paid`, `event_addon_order.cancelled`, `event_addon_order.payment_review_required`, `event_addon_refund.requested`, `event_addon_refund.updated`. Generic `payment.paid` and `payment.refunded` are also emitted for recorded add-on payments; use the subject_type `event_addon_order` and `subject_reference` (separate order reference) to distinguish these from course fees. Deduplicate using delivery_id. For the new events domain is `events`, with existing actor metadata when enabled. No checkout link in webhook payload.
+
+Synthetic paid event:
+```json
+{"schema_version":1,"delivery_id":123,"event":"event_addon_order.paid","domain":"events","actor":{"type":"system","name":null},"occurred_at":"2027-01-04T05:05:00.000000Z","customer_phone":"+96890000000","data":{"booking":{"reference":"10000042"},"order":{"reference":"10000099","booking_reference":"10000042","status":"paid","total_baisa":4900,"currency":"OMR","payment_reference":"10000100","expires_at":"2027-01-04T05:40:00+00:00","paid_at":"2027-01-04T05:05:00+00:00","paid_baisa":4900,"refunded_baisa":0,"refund_requests":[],"lines":[{"id":91,"booking_family_member_id":41,"participant_name":"Synthetic student","addon_id":12,"code":"overnight","name":"Overnight","amount_baisa":4900,"status":"paid"}]}}}
+```
+
+Event cancellation includes paid add-on refunds and unresolved payments in its existing cancellation outcome. Refunding specific add-on lines does not refund the original booking or release its main seat. Full event cancellation follows its existing approval/workflow, separately settling all captured booking and add-on payments. Refund ledger records clear customer deposits rather than store revenue.

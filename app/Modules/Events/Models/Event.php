@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -210,6 +211,24 @@ class Event extends Model implements AuditableContract
     public function cancellation(): HasOne
     {
         return $this->hasOne(EventCancellation::class);
+    }
+
+    /** @return HasMany<EventAddon, $this> */
+    public function addons(): HasMany
+    {
+        return $this->hasMany(EventAddon::class);
+    }
+
+    /** @return HasOne<EventAddonPolicy, $this> */
+    public function addonPolicy(): HasOne
+    {
+        return $this->hasOne(EventAddonPolicy::class);
+    }
+
+    /** @return HasManyThrough<EventAddonOrder, Booking, $this> */
+    public function addonOrders(): HasManyThrough
+    {
+        return $this->hasManyThrough(EventAddonOrder::class, Booking::class);
     }
 
     public function canExpressInterest(): bool

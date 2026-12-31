@@ -3,6 +3,7 @@
 namespace App\Modules\Events\Models;
 
 use App\Casts\MoneyBaisaCast;
+use App\Jobs\ProcessBookingAddonCancellation;
 use App\Models\WebhookDelivery;
 use App\Modules\Affiliates\Models\AffiliateReferral;
 use App\Modules\Events\Actions\ReleaseBookingSeats;
@@ -137,6 +138,9 @@ class Booking extends Model implements AuditableContract
                 }
                 DB::afterCommit(function () use ($booking): void {
                     app(ReleaseBookingSeats::class)->execute($booking);
+                    if (EventAddonOrder::query()->where('booking_id', $booking->id)->exists()) {
+                        ProcessBookingAddonCancellation::dispatch($booking->id);
+                    }
                 });
             }
         });

@@ -18,7 +18,7 @@ class ConfirmManualPaymentRefund
     {
         $refund = DB::transaction(function () use ($refund, $reference, $completedAt, $completedByUserId, $notes, $evidencePath): PaymentRefund {
             $refund = PaymentRefund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
-            if ($refund->payment()->where('subject_type', 'store_order')->exists()) {
+            if ($refund->payment()->whereIn('subject_type', ['store_order', 'event_addon_order'])->exists()) {
                 throw ValidationException::withMessages(['refund' => 'Store order refunds must be confirmed from the Store refund request.']);
             }
             if ($refund->state !== PaymentRefundState::ManualRequired) {
