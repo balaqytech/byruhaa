@@ -419,5 +419,5 @@ test('guardian Livewire refund form sends a request and cannot use another booki
         ->call('requestRefund', $order->reference)->assertHasNoErrors();
     expect($order->refundRequests()->sole()->status)->toBe('pending_review');
     $this->actingAs(Customer::factory()->create(), 'customer');
-    expect(fn () => Livewire::test('pages::customer.bookings.addons', ['reference' => $booking->reference]))->toThrow(ModelNotFoundException::class);
+    Livewire::test('pages::customer.bookings.addons', ['reference' => $booking->reference])->assertNotFound();
 });

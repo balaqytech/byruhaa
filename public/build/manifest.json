@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "node_modules/qr-scanner/qr-scanner.min.js": {
-    "file": "assets/qr-scanner.min-BSFq6Drx.js",
+    "file": "assets/qr-scanner.min-MB1ZWBLN.js",
     "name": "qr-scanner.min",
     "src": "node_modules/qr-scanner/qr-scanner.min.js",
     "isDynamicEntry": true,
@@ -18,7 +18,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CSQQv-qo.css",
+    "file": "assets/app-osqmzBBR.css",
     "name": "app",
     "names": [
       "app.css"
@@ -32,7 +32,7 @@
     ]
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-zrJdLk4c.css",
+    "file": "assets/theme-CRvLMUPF.css",
     "name": "theme",
     "names": [
       "theme.css"
@@ -59,7 +59,7 @@
     "isEntry": true
   },
   "resources/js/pos-qr-scanner.js": {
-    "file": "assets/pos-qr-scanner-f4RM-p_T.js",
+    "file": "assets/pos-qr-scanner-c7H_960v.js",
     "name": "pos-qr-scanner",
     "src": "resources/js/pos-qr-scanner.js",
     "isEntry": true,
@@ -68,7 +68,7 @@
     ]
   },
   "resources/js/public-site.js": {
-    "file": "assets/public-site-B1kkD0t-.js",
+    "file": "assets/public-site-2UbcX3nu.js",
     "name": "public-site",
     "src": "resources/js/public-site.js",
     "isEntry": true
