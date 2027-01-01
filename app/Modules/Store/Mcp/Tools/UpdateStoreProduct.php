@@ -17,7 +17,7 @@ class UpdateStoreProduct extends StoreWriteTool
 
     protected array $permissions = ['Update:Product'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required()->max(255), 'category_id' => $schema->integer()->min(1), 'name' => $schema->string()->max(255), 'description' => $schema->string()->max(500), 'source_name' => $schema->string()->max(255), 'author_name' => $schema->string()->max(255), 'display_tag' => $schema->string()->max(255), 'sort_order' => $schema->integer()->min(0)->max(1000000), 'featured_sort_order' => $schema->integer()->min(0)->max(1000000), 'is_featured' => $schema->boolean(), 'status' => $schema->string()->enum(['draft', 'archived'])];
     }

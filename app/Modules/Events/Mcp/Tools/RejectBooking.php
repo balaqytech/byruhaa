@@ -14,7 +14,7 @@ class RejectBooking extends ManagementWriteTool
 
     protected string $description = 'Reject one pending booking. Requires a reason.';
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['reference' => $schema->string()->required(), 'reason' => $schema->string()->required()];
     }

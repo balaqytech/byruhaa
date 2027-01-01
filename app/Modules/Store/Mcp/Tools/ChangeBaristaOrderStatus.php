@@ -17,7 +17,7 @@ class ChangeBaristaOrderStatus extends StoreWriteTool
 
     protected array $permissions = ['View:BaristaBoard', 'Prepare:BaristaOrders'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['reference' => $schema->string()->required()->max(100), 'expected_status' => $schema->string()->required()->max(60), 'status' => $schema->string()->enum(['accepted', 'preparing', 'ready_for_pickup'])->required()];
     }

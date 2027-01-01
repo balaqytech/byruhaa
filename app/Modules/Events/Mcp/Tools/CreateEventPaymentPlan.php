@@ -14,7 +14,7 @@ class CreateEventPaymentPlan extends ManagementWriteTool
 
     protected string $description = 'Create a payment plan for future bookings. Installment percentages must sum to 100 and due dates are YYYY-MM-DD.';
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required(), 'name' => $schema->string()->required(), 'is_active' => $schema->boolean(), 'installments' => $schema->array()->items($schema->object(['name' => $schema->string(), 'sequence' => $schema->integer()->required(), 'percentage' => $schema->integer()->required(), 'due_date' => $schema->string()->required()]))->required()];
     }

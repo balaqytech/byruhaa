@@ -17,7 +17,7 @@ class CompletePickupOrder extends StoreWriteTool
 
     protected array $permissions = ['View:PickupBoard', 'Complete:PickupOrders'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['reference' => $schema->string()->required()->max(100), 'expected_status' => $schema->string()->enum(['ready_for_pickup'])->required()];
     }

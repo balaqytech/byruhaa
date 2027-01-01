@@ -13,6 +13,7 @@ use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventPaymentPlan;
 use App\Modules\Events\Models\EventPriceTier;
 use App\Modules\Identity\Models\User;
+use App\Support\Mcp\StaffMcpRevision;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,11 @@ final class McpEventManagement
             'excerpt' => ['nullable', 'string', 'max:500'],
             'location' => ['nullable', 'string', 'max:255'],
             'schedule_text' => ['nullable', 'string', 'max:255'],
+            'priority' => ['integer', 'min:0', 'max:1000'],
+            'event_date' => ['nullable', 'date_format:Y-m-d'],
+            'interest_requires_student' => ['boolean'],
+            'interest_minimum_grade' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'interest_maximum_grade' => ['nullable', 'integer', 'min:1', 'max:12'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
             'minimum_age' => ['integer', 'min:1', 'max:120'],
@@ -223,15 +229,16 @@ final class McpEventManagement
      * @param  array<string, mixed>|null  $before
      * @return array<string, mixed>
      */
-    public function execute(User $staff, string $operation, array $data, ?array $before): array
+    public function execute(User $staff, string $operation, array $data, ?array $before, ?string $expectedRevision = null): array
     {
         abort_unless($this->allowed($staff, $operation), 403, 'Staff permission required.');
 
-        return DB::transaction(function () use ($staff, $operation, $data, $before): array {
+        return DB::transaction(function () use ($staff, $operation, $data, $before, $expectedRevision): array {
             // Validate again, including uniqueness, under the domain lock.
             $data = $this->validate($operation, $data);
             $current = $this->snapshot($operation, $data, lock: true);
             abort_unless($current === $before, 409, 'Record changed; review a new request.');
+            abort_if($expectedRevision !== null && ! hash_equals(StaffMcpRevision::of($current), $expectedRevision), 409, 'Record changed; read the current record first.');
             if ($operation === 'reject_booking') {
                 return $this->review->review($staff, $data['reference'], $data['reason']);
             }
