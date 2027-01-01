@@ -123,7 +123,10 @@ class ThawaniPaymentService implements PaymentService
             return null;
         }
 
-        if (in_array($payment->state, [PaymentState::Paid, PaymentState::Failed, PaymentState::Cancelled], true)) {
+        $isAddon = $payment->subject_type === 'event_addon_order';
+        if (in_array($payment->state, [PaymentState::Paid, PaymentState::PartiallyRefunded, PaymentState::Refunded], true)
+            || (in_array($payment->state, [PaymentState::Failed, PaymentState::Cancelled], true)
+                && (! $isAddon || ! $payment->provider_session_id))) {
             return $this->verificationData($payment, $payment->state->value);
         }
 
@@ -160,7 +163,12 @@ class ThawaniPaymentService implements PaymentService
         $payment = DB::transaction(function () use ($payment, $response, $status, $providerPaymentId, $providerInvoice): Payment {
             $payment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-            if ($payment->state === PaymentState::Paid) {
+            if (in_array($payment->state, [PaymentState::Paid, PaymentState::PartiallyRefunded, PaymentState::Refunded], true)) {
+                return $payment;
+            }
+            // A provider-confirmed late capture on an add-on is still money received.
+            // Never reopen a previously cancelled session solely on a transient unpaid response.
+            if ($payment->subject_type === 'event_addon_order' && $payment->state === PaymentState::Cancelled && $status !== 'paid') {
                 return $payment;
             }
 
@@ -254,7 +262,7 @@ class ThawaniPaymentService implements PaymentService
     {
         $paymentRefund = DB::transaction(function () use ($paymentReference, $amountBaisa, $reason, $operationKey): PaymentRefund {
             $payment = Payment::query()->where('reference', $paymentReference)->with('refunds')->lockForUpdate()->firstOrFail();
-            if ($payment->subject_type !== 'store_order') {
+            if (! in_array($payment->subject_type, ['store_order', 'event_addon_order'], true) || ($payment->subject_type === 'event_addon_order' && ! str_starts_with((string) $operationKey, 'event-addon-refund:'))) {
                 throw ValidationException::withMessages(['refund' => 'This payment requires its subject refund workflow.']);
             }
             if (! in_array($payment->state, [PaymentState::Paid, PaymentState::PartiallyRefunded], true)) {

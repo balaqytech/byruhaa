@@ -62,6 +62,8 @@ class EventResource extends ShieldResource
     {
         return [
             DiscountsRelationManager::class,
+            RelationManagers\AddonsRelationManager::class,
+            RelationManagers\AddonOrdersRelationManager::class,
             CouponsRelationManager::class,
             PaymentPlansRelationManager::class,
             BookingsRelationManager::class,

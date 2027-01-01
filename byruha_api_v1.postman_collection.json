@@ -168,6 +168,42 @@
       "key": "interest_student_id",
       "value": "101",
       "type": "string"
+    },
+    {
+      "key": "addon_participant_id",
+      "value": "1"
+    },
+    {
+      "key": "event_addon_id",
+      "value": "1"
+    },
+    {
+      "key": "addon_cart_line_id",
+      "value": "1"
+    },
+    {
+      "key": "addon_cart_revision",
+      "value": "0"
+    },
+    {
+      "key": "addon_quote_hash",
+      "value": ""
+    },
+    {
+      "key": "addon_order_idempotency_key",
+      "value": "addon-test-order-unique"
+    },
+    {
+      "key": "addon_order_reference",
+      "value": ""
+    },
+    {
+      "key": "addon_order_line_id",
+      "value": "1"
+    },
+    {
+      "key": "addon_refund_idempotency_key",
+      "value": "addon-test-refund-unique"
     }
   ],
   "item": [
@@ -4160,6 +4196,687 @@
       "name": "Webhook reference (non-executable examples)",
       "description": "Reference only — no runnable outbound requests. All values are illustrative. Same configured UCHAT_WEBHOOK_URL, Authorization Bearer UCHAT_WEBHOOK_BEARER_TOKEN and Signature (HMAC SHA-256 over exact raw JSON body). Deduplicate by environment and delivery_id; retain highest student_data_revision per interest.id. Actor/domain only when BYRUHAA_ADMIN_OUTBOUND_EVENTS_ENABLED=true. No webhook on identical retry. A meaningful partial/full DELETE emits interest.updated with active-only students and incremented revision.\n\n### interest.created\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 501,\n  \"event\": \"interest.created\",\n  \"occurred_at\": \"2026-12-29T08:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 1,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 502,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 101,\n          \"student_name\": \"طالب تجريبي أول\",\n          \"student_grade\": 7,\n          \"additional_data\": {}\n        },\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 2,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n\n### event.updated (priority-only staff edit)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 503,\n  \"event\": \"event.updated\",\n  \"occurred_at\": \"2026-12-29T12:15:00.000000Z\",\n  \"customer_phone\": null,\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"admin\",\n    \"name\": \"مسؤول تجريبي\"\n  },\n  \"data\": {\n    \"changed_fields\": [\n      \"priority\"\n    ],\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"status\": \"published\",\n      \"enrollment_status\": \"interest_open\",\n      \"starts_at\": \"2027-01-06T05:00:00.000000Z\",\n      \"ends_at\": \"2027-01-06T09:00:00.000000Z\",\n      \"priority\": 250,\n      \"seat_capacity\": 120,\n      \"remaining_seats\": 120,\n      \"price_baisa\": 4900,\n      \"currency\": \"OMR\",\n      \"price_tiers\": [],\n      \"discounts\": [],\n      \"requires_contract\": null\n    }\n  }\n}\n```\n\n### customer.magic_link.requested (private delivery workflow only; never log or pass to model)\n\nDedicated HTTPS URL, distinct private Bearer and HMAC-SHA256 Signature over raw JSON; stable UUID delivery id. Send full link including fragment only to customer_phone; 2xx after accepting WhatsApp send. Invalid illustrative link only. Do not route to common UChat reporting webhook.\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": \"befc1fbc-a869-479a-8665-5f79498df016\",\n  \"event\": \"customer.magic_link.requested\",\n  \"domain\": \"identity\",\n  \"occurred_at\": \"2026-12-29T13:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"data\": {\n    \"verification\": {\n      \"url\": \"https://example.invalid/customer/magic-link/confirm#EXAMPLE-NOT-A-VALID-TOKEN\",\n      \"expires_at\": \"2026-12-29T13:10:00.000000Z\"\n    }\n  }\n}\n```\n\n### interest.updated (one student withdrawn)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 504,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"interested\",\n      \"source\": \"assistant\",\n      \"students\": [\n        {\n          \"id\": 102,\n          \"student_name\": \"طالب تجريبي ثان\",\n          \"student_grade\": 9,\n          \"additional_data\": {}\n        }\n      ],\n      \"student_data_revision\": 3,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### interest.updated (full withdrawal)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 505,\n  \"event\": \"interest.updated\",\n  \"occurred_at\": \"2026-12-29T08:05:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"assistant\",\n    \"name\": \"UChat\"\n  },\n  \"data\": {\n    \"interest\": {\n      \"id\": 41,\n      \"status\": \"withdrawn\",\n      \"source\": \"assistant\",\n      \"students\": [],\n      \"student_data_revision\": 4,\n      \"preferred_contact_channel\": \"whatsapp\",\n      \"source_reference\": \"example-chat-1\",\n      \"contact_consent_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"last_expressed_at\": \"2026-12-29T08:05:00.000000Z\",\n      \"created_at\": \"2026-12-29T08:00:00.000000Z\",\n      \"customer_panel_url\": \"https://example.invalid/customer/interests\"\n    },\n    \"event\": {\n      \"id\": 12,\n      \"name\": \"كيف أحفظ القرآن؟\",\n      \"slug\": \"quran-memorization-2027\",\n      \"public_url\": \"https://example.invalid/events/quran-memorization-2027\",\n      \"requires_contract\": null\n    },\n    \"customer\": {\n      \"id\": 50,\n      \"name\": \"ولي أمر تجريبي\",\n      \"phone\": \"+96890000000\",\n      \"email\": null\n    }\n  }\n}\n```\n\n### booking.approved (contract-free booking; excerpt)\n\n```json\n{\n  \"schema_version\": 1,\n  \"delivery_id\": 506,\n  \"event\": \"booking.approved\",\n  \"occurred_at\": \"2026-12-30T12:00:00.000000Z\",\n  \"customer_phone\": \"+96890000000\",\n  \"domain\": \"events\",\n  \"actor\": {\n    \"type\": \"admin\",\n    \"name\": \"مسؤول تجريبي\"\n  },\n  \"data\": {\n    \"booking\": {\n      \"id\": 301,\n      \"reference\": \"BRH-BKG-EXAMPLE\",\n      \"status\": \"approved\",\n      \"contract_status\": \"not_required\"\n    },\n    \"event\": {\n      \"id\": 42,\n      \"name\": \"Synthetic program\",\n      \"requires_contract\": false\n    }\n  }\n}\n```\n",
       "item": []
+    },
+    {
+      "name": "Event Add-ons",
+      "description": "Full event-specific add-on journey: eligible paid booking, per-child selections, cart quote, separate order/payment and finance-reviewed refund. Retry a checkout with the same Idempotency-Key and quote; generate a new key for a different checkout. Use only dedicated test account/fixture. Existing booking and coffee orders are unchanged.",
+      "item": [
+        {
+          "name": "List eligible add-ons",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addons",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.eligible\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addons",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"booking_reference\": \"10000042\",\n    \"event_id\": 10,\n    \"eligible\": true,\n    \"addons_url\": \"https://example.test/customer/bookings/10000042/addons\",\n    \"denial_reason\": null,\n    \"closes_at\": \"2027-01-04T05:00:00+00:00\",\n    \"currency\": \"OMR\",\n    \"participants\": [\n      {\n        \"booking_family_member_id\": 41,\n        \"name\": \"Synthetic Student\",\n        \"addons\": [\n          {\n            \"id\": 12,\n            \"code\": \"overnight\",\n            \"name\": \"Overnight\",\n            \"description\": \"Synthetic option\",\n            \"amount_baisa\": 4900,\n            \"available\": true,\n            \"remaining_capacity\": 49,\n            \"constraints\": []\n          }\n        ],\n        \"selections\": []\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Read add-on cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-cart",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.quote_hash\");",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data) { pm.collectionVariables.set(\"addon_cart_revision\", String(data.revision)); pm.collectionVariables.set(\"addon_quote_hash\", data.quote_hash); }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-cart",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"booking_reference\": \"10000042\",\n    \"revision\": 1,\n    \"lines\": [\n      {\n        \"id\": 81,\n        \"booking_family_member_id\": 41,\n        \"addon_id\": 12,\n        \"code\": \"overnight\",\n        \"name\": \"Overnight\",\n        \"amount_baisa\": 4900,\n        \"remaining_capacity\": 49\n      }\n    ],\n    \"currency\": \"OMR\",\n    \"total_baisa\": 4900,\n    \"quote_hash\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"valid\": true,\n    \"errors\": []\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Select add-on for participant",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-cart/items",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"booking_family_member_id\": {{addon_participant_id}}, \"addon_id\": {{event_addon_id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.revision\");",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data) { pm.collectionVariables.set(\"addon_cart_revision\", String(data.revision)); pm.collectionVariables.set(\"addon_quote_hash\", data.quote_hash); }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-cart/items",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"booking_family_member_id\": {{addon_participant_id}}, \"addon_id\": {{event_addon_id}}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"booking_reference\": \"10000042\",\n    \"revision\": 1,\n    \"lines\": [\n      {\n        \"id\": 81,\n        \"booking_family_member_id\": 41,\n        \"addon_id\": 12,\n        \"code\": \"overnight\",\n        \"name\": \"Overnight\",\n        \"amount_baisa\": 4900,\n        \"remaining_capacity\": 49\n      }\n    ],\n    \"currency\": \"OMR\",\n    \"total_baisa\": 4900,\n    \"quote_hash\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"valid\": true,\n    \"errors\": []\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove owned add-on cart line",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-cart/items/{{addon_cart_line_id}}",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.revision\");",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data) { pm.collectionVariables.set(\"addon_cart_revision\", String(data.revision)); pm.collectionVariables.set(\"addon_quote_hash\", data.quote_hash); }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-cart/items/{{addon_cart_line_id}}",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"booking_reference\": \"10000042\",\n    \"revision\": 2,\n    \"lines\": [],\n    \"currency\": \"OMR\",\n    \"total_baisa\": 0,\n    \"quote_hash\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"valid\": false,\n    \"errors\": []\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create add-on order and reserve capacity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{addon_order_idempotency_key}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-orders",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cart_revision\": {{addon_cart_revision}}, \"quote_hash\": \"{{addon_quote_hash}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.reference\");",
+                  "});",
+                  "if ([200,201].includes(pm.response.code)) { pm.collectionVariables.set(\"addon_order_reference\",pm.response.json().data.reference); }"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{addon_order_idempotency_key}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/bookings/{{booking_reference}}/addon-orders",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"cart_revision\": {{addon_cart_revision}}, \"quote_hash\": \"{{addon_quote_hash}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"reference\": \"10000099\",\n    \"booking_reference\": \"10000042\",\n    \"status\": \"pending_payment\",\n    \"total_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"payment_reference\": null,\n    \"expires_at\": \"2027-01-04T05:40:00+00:00\",\n    \"paid_at\": null,\n    \"paid_baisa\": 0,\n    \"refunded_baisa\": 0,\n    \"refund_requests\": [],\n    \"lines\": [\n      {\n        \"id\": 91,\n        \"booking_family_member_id\": 41,\n        \"participant_name\": \"Synthetic Student\",\n        \"addon_id\": 12,\n        \"code\": \"overnight\",\n        \"name\": \"Overnight\",\n        \"amount_baisa\": 4900,\n        \"status\": \"reserved\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Initiate or resume add-on payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/addon-orders/{{addon_order_reference}}/payment",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.payment_reference\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/addon-orders/{{addon_order_reference}}/payment",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"payment_reference\": \"10000100\",\n    \"status\": \"pending\",\n    \"checkout_url\": \"https://checkout.example.test/session\",\n    \"amount_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"expires_at\": \"2027-01-04T05:40:00+00:00\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Read add-on order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/addon-orders/{{addon_order_reference}}",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.status\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/addon-orders/{{addon_order_reference}}",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"reference\": \"10000099\",\n    \"booking_reference\": \"10000042\",\n    \"status\": \"paid\",\n    \"total_baisa\": 4900,\n    \"currency\": \"OMR\",\n    \"payment_reference\": \"10000100\",\n    \"expires_at\": \"2027-01-04T05:40:00+00:00\",\n    \"paid_at\": \"2027-01-04T05:05:00+00:00\",\n    \"paid_baisa\": 4900,\n    \"refunded_baisa\": 0,\n    \"refund_requests\": [],\n    \"lines\": [\n      {\n        \"id\": 91,\n        \"booking_family_member_id\": 41,\n        \"participant_name\": \"Synthetic Student\",\n        \"addon_id\": 12,\n        \"code\": \"overnight\",\n        \"name\": \"Overnight\",\n        \"amount_baisa\": 4900,\n        \"status\": \"paid\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create add-on refund request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-WhatsApp-Phone",
+                "value": "{{uchat_phone}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{uchat_language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{addon_refund_idempotency_key}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/integrations/uchat/addon-orders/{{addon_order_reference}}/refund-requests",
+            "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"line_ids\":[{{addon_order_line_id}}],\"reason\":\"Synthetic request for Finance review\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Success with expected response\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(pm.response.json()).to.have.nested.property(\"data.reference\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Synthetic success example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-WhatsApp-Phone",
+                    "value": "{{uchat_phone}}"
+                  },
+                  {
+                    "key": "Accept-Language",
+                    "value": "{{uchat_language}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{addon_refund_idempotency_key}}"
+                  }
+                ],
+                "url": "{{base_url}}/api/v1/integrations/uchat/addon-orders/{{addon_order_reference}}/refund-requests",
+                "description": "Event-specific add-ons only. Guardian scope. Synthetic examples; do not run mutating calls against production. Amounts in integer OMR baisa. See docs/integrations/uchat.md.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"line_ids\":[{{addon_order_line_id}}],\"reason\":\"Synthetic request for Finance review\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"reference\": \"10000101\",\n    \"order_reference\": \"10000099\",\n    \"booking_reference\": \"10000042\",\n    \"status\": \"pending_review\",\n    \"requested_baisa\": 4900,\n    \"refunded_baisa\": 0,\n    \"currency\": \"OMR\",\n    \"payment_reference\": \"10000100\",\n    \"lines\": [\n      {\n        \"order_line_id\": 91,\n        \"requested_baisa\": 4900,\n        \"refunded_baisa\": 0\n      }\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -8,6 +8,7 @@ use App\Enums\PaymentState;
 use App\Modules\Events\Actions\ReleaseBookingSeats;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\EventAddonOrder;
 use App\Modules\Events\Models\EventContract;
 use App\Modules\Events\States\Booking\Approved;
 use App\Modules\Events\States\Booking\Cancelled;
@@ -51,7 +52,7 @@ class AdminIntegrationBookingCancellation
                     'cancellation_reason' => $reason,
                     'admin_cancelled_at' => now(),
                     'admin_cancelled_by_user_id' => $staff->id,
-                    'refund_review_required' => $summary['paid_baisa'] > 0,
+                    'refund_review_required' => $summary['paid_baisa'] > 0 || EventAddonOrder::query()->where('booking_id', $booking->id)->whereNotNull('paid_at')->exists(),
                 ])->save();
 
                 // Preserve signed text, signature bytes and timestamps; void only the active contracts.

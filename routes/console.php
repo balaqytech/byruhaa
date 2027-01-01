@@ -1,5 +1,9 @@
 <?php
 
+use App\Modules\Events\Models\EventAddonOrder;
+use App\Modules\Events\Models\EventAddonRefundRequest;
+use App\Modules\Events\Services\EventAddonPayments;
+use App\Modules\Events\Services\EventAddonRefunds;
 use App\Modules\Identity\Mcp\StaffMcpClient;
 use App\Modules\Identity\Models\CustomerMagicLink;
 use Illuminate\Foundation\Inspiring;
@@ -62,3 +66,19 @@ Schedule::command('app:expire-store-orders')
 Schedule::command('uchat:webhooks:dispatch-pending')->everyMinute()->withoutOverlapping();
 
 Schedule::command('model:prune', ['--model' => [CustomerMagicLink::class]])->daily()->withoutOverlapping();
+
+Schedule::call(function (): void {
+    $payments = app(EventAddonPayments::class);
+    $payments->reconcileCapturedPayments();
+    EventAddonOrder::query()
+        ->whereIn('status', ['pending_payment', 'payment_initiating', 'payment_review_required'])
+        ->where('expires_at', '<=', now())
+        ->chunkById(50, fn ($orders) => $orders->each(fn ($order) => $payments->expire($order)));
+})->name('event-addons:expire')->everyMinute()->withoutOverlapping();
+
+Schedule::call(function (): void {
+    $refunds = app(EventAddonRefunds::class);
+    EventAddonRefundRequest::query()
+        ->whereIn('status', ['processing', 'manual_required'])->whereNotNull('provider_operation_key')
+        ->chunkById(50, fn ($requests) => $requests->each(fn ($request) => $refunds->reconcileRefund($request)));
+})->name('event-addons:reconcile-refunds')->everyFiveMinutes()->withoutOverlapping();

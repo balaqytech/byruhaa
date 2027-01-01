@@ -9,6 +9,7 @@ use App\Enums\PaymentState;
 use App\Jobs\ProcessEventCancellation;
 use App\Models\EventCancellation;
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\EventAddonOrder;
 use App\Modules\Finance\Models\Payment;
 use App\Notifications\EventCancelledNotification;
 use App\Services\Webhooks\ByruhaaWebhookSender;
@@ -30,7 +31,11 @@ class CancelEvent
             }
 
             $payments = Payment::query()
-                ->whereHas('bookingInstallment.paymentSchedule.booking', fn ($query) => $query->where('event_id', $event->id))
+                ->where(function ($query) use ($event): void {
+                    $query->whereHas('bookingInstallment.paymentSchedule.booking', fn ($bookingQuery) => $bookingQuery->where('event_id', $event->id))
+                        ->orWhere(fn ($addonQuery) => $addonQuery->where('subject_type', 'event_addon_order')->whereIn('subject_reference',
+                            EventAddonOrder::query()->whereHas('booking', fn ($bookingQuery) => $bookingQuery->where('event_id', $event->id))->select('reference')));
+                })
                 ->whereIn('state', [PaymentState::Paid->value, PaymentState::PartiallyRefunded->value])
                 ->with('refunds')
                 ->get();

@@ -46,6 +46,15 @@ class PaymentsTable
                     ->searchable()
                     ->sortable()
                     ->copyable(),
+                TextColumn::make('subject_type')
+                    ->label(__('event_addons.payment_subject'))
+                    ->formatStateUsing(fn ($state) => $state === 'event_addon_order' ? __('event_addons.orders_title') : $state)
+                    ->placeholder('-'),
+                TextColumn::make('subject_reference')
+                    ->label(__('event_addons.payment_subject_reference'))
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('-'),
                 TextColumn::make('bookingInstallment.paymentSchedule.booking.reference')
                     ->label(__('admin.fields.booking'))
                     ->searchable()
@@ -114,7 +123,7 @@ class PaymentsTable
             ->label(__('admin.actions.refund'))
             ->icon(Heroicon::OutlinedReceiptRefund)
             ->color('warning')
-            ->visible(fn (Payment $record): bool => ! in_array($record->subject_type, ['wallet_topup', 'store_order'], true) && $record->isRefundable())
+            ->visible(fn (Payment $record): bool => ! in_array($record->subject_type, ['wallet_topup', 'store_order', 'event_addon_order'], true) && $record->isRefundable())
             ->modalHeading(__('admin.actions.refund_payment'))
             ->schema([
                 TextInput::make('amount')

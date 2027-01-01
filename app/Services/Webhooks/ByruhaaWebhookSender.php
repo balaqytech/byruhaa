@@ -11,6 +11,7 @@ use App\Modules\Events\Models\Discount;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventInterest;
 use App\Modules\Events\Models\EventPriceTier;
+use App\Modules\Events\Services\EventAddonCheckout;
 use App\Modules\Events\Webhooks\EventWebhookPayload;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\PaymentRefund;
@@ -629,6 +630,12 @@ class ByruhaaWebhookSender
                 ],
             ],
         ];
+
+        $addonsUrl = $paymentStatus === 'paid' ? app(EventAddonCheckout::class)->purchaseLink($booking) : null;
+        if ($addonsUrl !== null) {
+            $payload['data']['booking']['can_purchase_addons'] = true;
+            $payload['data']['booking']['addons_url'] = $addonsUrl;
+        }
 
         if ($paymentStatus === 'partially_paid') {
             $payload['data']['installments'] = $this->partialInstallmentPayload($installments, $paidInstallments, $schedule->currency);

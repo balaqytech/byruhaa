@@ -6,6 +6,7 @@ use App\Http\Resources\Integrations\Uchat\FormatsUchatMoney;
 use App\Modules\Events\Models\Booking;
 use App\Modules\Events\Models\BookingFamilyMember;
 use App\Modules\Events\Models\BookingInstallment;
+use App\Modules\Events\Services\EventAddonCheckout;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +26,7 @@ class UchatBookingResource extends JsonResource
         }
 
         $booking = $this->resource;
+        $addonsUrl = app(EventAddonCheckout::class)->purchaseLink($booking);
 
         return [
             'id' => $booking->id,
@@ -33,6 +35,8 @@ class UchatBookingResource extends JsonResource
             'reference' => $booking->reference,
             'state' => $booking->state->getValue(),
             'contract_status' => $booking->contractStatus(),
+            'can_purchase_addons' => $addonsUrl !== null,
+            'addons_url' => $addonsUrl,
             'state_label' => $booking->state->label(),
             'reviewed_at' => $booking->reviewed_at?->toJSON(),
             'unit_price_baisa' => $this->money($booking->unit_price),

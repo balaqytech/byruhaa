@@ -43,6 +43,7 @@ Route::middleware(['auth:customer'])
         Route::post('minor-profiles/{minorProfile}/delete-request', [MinorProfileController::class, 'requestDeletion'])->name('minor-profiles.delete-request');
         Route::livewire('bookings', 'pages::customer.bookings.index')->name('bookings.index');
         Route::livewire('bookings/{booking}/contracts/{contract}', 'pages::customer.bookings.contract')->name('bookings.contracts.show');
+        Route::livewire('bookings/{reference}/addons', 'pages::customer.bookings.addons')->name('bookings.addons');
         Route::livewire('bookings/{booking}', 'pages::customer.bookings.show')->name('bookings.show');
         Route::livewire('payments', 'pages::customer.payments.index')->name('payments.index');
         Route::livewire('store/orders', 'pages::customer.store.orders.index')->name('store.orders.index');

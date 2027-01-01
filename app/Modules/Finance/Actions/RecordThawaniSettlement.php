@@ -52,9 +52,11 @@ class RecordThawaniSettlement
                     if (! $payment instanceof Payment || ! in_array($payment->state, [PaymentState::Paid, PaymentState::PartiallyRefunded, PaymentState::Refunded], true) || $amountBaisa !== $payment->amount_baisa) {
                         throw ValidationException::withMessages(['settlement' => 'Payment reference or amount does not match a confirmed Thawani payment.']);
                     }
-                    $posted = $payment->subject_type === 'store_order'
-                        ? FinancialEvent::query()->where('event_key', 'store-payment:'.Order::query()->where('reference', $payment->subject_reference)->value('id'))->exists()
-                        : $payment->ledgerTransaction()->exists();
+                    $posted = match ($payment->subject_type) {
+                        'store_order' => FinancialEvent::query()->where('event_key', 'store-payment:'.Order::query()->where('reference', $payment->subject_reference)->value('id'))->exists(),
+                        'event_addon_order' => FinancialEvent::query()->where('event_key', 'event-addon-payment:'.$payment->reference)->whereHas('ledgerTransaction')->exists(),
+                        default => $payment->ledgerTransaction()->exists(),
+                    };
                     if (! $posted) {
                         throw ValidationException::withMessages(['settlement' => 'Payment Ledger entry is missing.']);
                     }
@@ -63,9 +65,11 @@ class RecordThawaniSettlement
                     if (! $refund instanceof PaymentRefund || $amountBaisa !== -$refund->amount_baisa) {
                         throw ValidationException::withMessages(['settlement' => 'Refund reference or amount does not match a confirmed Thawani refund.']);
                     }
-                    $posted = $refund->payment->subject_type === 'store_order'
-                        ? FinancialEvent::query()->where('event_key', 'store-refund:'.OrderRefundRequest::query()->where('payment_refund_id', $refund->id)->value('id'))->exists()
-                        : $refund->ledgerTransaction()->exists();
+                    $posted = match ($refund->payment->subject_type) {
+                        'store_order' => FinancialEvent::query()->where('event_key', 'store-refund:'.OrderRefundRequest::query()->where('payment_refund_id', $refund->id)->value('id'))->exists(),
+                        'event_addon_order' => FinancialEvent::query()->where('event_key', $refund->operation_key)->where('kind', 'event_addon_refund')->whereHas('ledgerTransaction')->exists(),
+                        default => $refund->ledgerTransaction()->exists(),
+                    };
                     if (! $posted) {
                         throw ValidationException::withMessages(['settlement' => 'Refund Ledger entry is missing.']);
                     }

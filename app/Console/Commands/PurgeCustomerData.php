@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Enums\PaymentProvider;
 use App\Enums\PaymentState;
 use App\Modules\Events\Models\Booking;
+use App\Modules\Events\Models\EventAddonOrder;
+use App\Modules\Events\Models\EventAddonRefundRequest;
 use App\Modules\Events\Models\EventInterest;
 use App\Modules\Finance\Contracts\PaymentGateway;
 use App\Modules\Finance\Models\Payment;
@@ -64,9 +66,11 @@ class PurgeCustomerData extends Command
             $topUps = WalletTopUp::query()->whereIn('wallet_id', $walletIds)->lockForUpdate()->get();
             $installments = DB::table('booking_installments')->whereIn('booking_payment_schedule_id', DB::table('booking_payment_schedules')->whereIn('booking_id', $bookingIds)->select('id'))->lockForUpdate()->get();
             $installmentIds = $installments->pluck('id');
-            $payments = Payment::query()->where(function ($query) use ($installmentIds, $orders, $topUps) {
+            $addonOrders = EventAddonOrder::query()->whereIn('booking_id', $bookingIds)->lockForUpdate()->get();
+            $payments = Payment::query()->where(function ($query) use ($installmentIds, $orders, $topUps, $addonOrders) {
                 $query->whereIn('booking_installment_id', $installmentIds)
                     ->orWhere(fn ($query) => $query->where('subject_type', 'store_order')->whereIn('subject_reference', $orders->pluck('reference')))
+                    ->orWhere(fn ($query) => $query->where('subject_type', 'event_addon_order')->whereIn('subject_reference', $addonOrders->pluck('reference')))
                     ->orWhere(fn ($query) => $query->where('subject_type', 'wallet_topup')->whereIn('subject_reference', $topUps->pluck('reference')))
                     ->orWhereIn('id', $topUps->pluck('payment_id')->filter());
             })->lockForUpdate()->get();
@@ -75,10 +79,12 @@ class PurgeCustomerData extends Command
             $checkouts = [];
             $topUpReferences = $topUps->pluck('reference');
             $orderReferences = $orders->pluck('reference');
+            $addonReferences = $addonOrders->pluck('reference');
             foreach ($payments as $payment) {
                 if (($payment->subject_type === 'wallet_topup' && ! $topUpReferences->contains($payment->subject_reference))
                     || ($payment->subject_type === 'store_order' && ! $orderReferences->contains($payment->subject_reference))
-                    || ($payment->subject_type !== null && ! in_array($payment->subject_type, ['wallet_topup', 'store_order'], true))) {
+                    || ($payment->subject_type === 'event_addon_order' && ! $addonReferences->contains($payment->subject_reference))
+                    || ($payment->subject_type !== null && ! in_array($payment->subject_type, ['wallet_topup', 'store_order', 'event_addon_order'], true))) {
                     $blockers[] = ['Payment', $payment->id, 'Payment linked to an unrelated subject'];
                 }
                 if ($payment->booking_installment_id !== null && ! $installmentIds->contains($payment->booking_installment_id)) {
@@ -90,6 +96,14 @@ class PurgeCustomerData extends Command
                     } else {
                         $blockers[] = ['Payment', $payment->id, $reason];
                     }
+                }
+            }
+
+            foreach ($addonOrders as $addonOrder) {
+                if ($addonOrder->paid_at !== null || ! in_array($addonOrder->status, ['expired', 'cancelled', 'pending_payment'], true)
+                    || $this->accountingLinked($addonOrder, 'event_addon_order')
+                    || EventAddonRefundRequest::query()->where('event_addon_order_id', $addonOrder->id)->exists()) {
+                    $blockers[] = ['Event add-on order', $addonOrder->id, 'Confirmed, unresolved or financial add-on history'];
                 }
             }
 
@@ -178,7 +192,7 @@ class PurgeCustomerData extends Command
             $rows = [
                 ['Customer', 1], ['Family members', $familyIds->count()], ['Minor profiles', $minors->count()],
                 ['Bookings', $bookings->count()], ['Contracts', $contracts->count()], ['Installments', $installments->count()],
-                ['Store orders', $orders->count()], ['Unconfirmed payments', $payments->count()], ['Wallets', $wallets->count()],
+                ['Store orders', $orders->count()], ['Event add-on orders', $addonOrders->count()], ['Unconfirmed payments', $payments->count()], ['Wallets', $wallets->count()],
                 ['Wallet top-ups', $topUps->count()],
                 ['Carts', DB::table('store_carts')->where(fn ($query) => $query->where('customer_id', $id)->orWhereIn('minor_profile_id', $minorIds))->count()],
                 ['Event interests', DB::table('event_interests')->where('customer_id', $id)->count()],
@@ -204,7 +218,7 @@ class PurgeCustomerData extends Command
             }
 
             $interests = EventInterest::query()->where('customer_id', $id)->get();
-            foreach ([$customer, ...$bookings, ...$orders, ...$payments, ...$minors, ...$wallets, ...$topUps, ...$interests] as $record) {
+            foreach ([$customer, ...$bookings, ...$orders, ...$addonOrders, ...$payments, ...$minors, ...$wallets, ...$topUps, ...$interests] as $record) {
                 $this->deleteDeliveryRecords($record);
             }
             foreach ([$customer, ...$minors] as $account) {
