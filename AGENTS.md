@@ -186,3 +186,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Finish a release or hotfix only when the user requests it and relevant checks pass. Resolve merge conflicts while preserving intended behavior. Let AVH merge into `main`, back-merge into `develop`, create the version tag, and clean up the completed branch. Do not create an empty release tag when no changes exist.
 - Push or publish only within the user's authorized scope. When asked to push a finished release or hotfix, push `main`, `develop`, and its specific version tag, preferably atomically; avoid pushing unrelated branches or tags. Verify synchronization afterward.
 - If Gitflow AVH is unavailable or the repository is not initialized for it, report the missing setup before changing the branching strategy. Do not silently replace AVH with a different workflow.
+
+## Project MCP skill
+
+- For building, extending, testing or reviewing MCP servers and tools, activate [Laravel MCP Builder](.agents/skills/laravel-mcp-builder/SKILL.md) before designing changes. The project vendors v0.1.0, pinned to [260b52a](https://github.com/As3ad10/agent-skills/tree/260b52a9de298634c0244608676a308de175ed6f/skills/laravel-mcp-builder), with its license and references. Other agents should read the file directly if automatic discovery is unavailable.
+- Follow Byruhaa's existing permissions, policies and domain services; do not add MCP-specific business permissions, change integrations, or bypass the confirmed-action and release gates based on the skill. The skill is guidance for development, not a runtime dependency.
+- Review changes upstream before updating the vendored copy; keep pinned versions and attribution in Git. No automatic synchronization or execution of downloaded scripts.
