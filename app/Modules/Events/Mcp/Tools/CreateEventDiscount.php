@@ -14,7 +14,7 @@ class CreateEventDiscount extends ManagementWriteTool
 
     protected string $description = 'Create an event-specific fixed discount per participant in baisa.';
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required(), 'name' => $schema->string()->required(), 'amount_baisa' => $schema->integer()->required(), 'starts_at' => $schema->string(), 'ends_at' => $schema->string(), 'minimum_family_members' => $schema->integer(), 'maximum_family_members' => $schema->integer(), 'is_active' => $schema->boolean()];
     }

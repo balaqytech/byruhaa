@@ -17,7 +17,7 @@ class CreateStoreCategory extends StoreWriteTool
 
     protected array $permissions = ['Create:Category'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required()->max(255), 'name' => $schema->string()->required()->max(255), 'short_name' => $schema->string()->max(255), 'description' => $schema->string()->max(500), 'sort_order' => $schema->integer()->min(0)->max(1000000), 'is_active' => $schema->boolean()];
     }

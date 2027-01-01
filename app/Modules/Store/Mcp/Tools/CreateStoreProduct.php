@@ -17,7 +17,7 @@ class CreateStoreProduct extends StoreWriteTool
 
     protected array $permissions = ['Create:Product'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required()->max(255), 'category_id' => $schema->integer()->required()->min(1), 'name' => $schema->string()->required()->max(255), 'description' => $schema->string()->max(500), 'option_name' => $schema->string()->required()->max(255), 'sku' => $schema->string()->required()->max(255), 'price_baisa' => $schema->integer()->required()->min(1)->max(2147483647), 'member_price_baisa' => $schema->integer()->min(1)->max(2147483647), 'tracks_inventory' => $schema->boolean()];
     }

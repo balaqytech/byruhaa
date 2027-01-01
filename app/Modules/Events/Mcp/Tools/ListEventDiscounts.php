@@ -4,6 +4,7 @@ namespace App\Modules\Events\Mcp\Tools;
 
 use App\Modules\Events\Models\Event;
 use App\Modules\Identity\Mcp\StaffReadTool;
+use App\Support\Mcp\StaffMcpRevision;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
@@ -30,6 +31,6 @@ class ListEventDiscounts extends StaffReadTool
     {
         $event = Event::query()->where('slug', $arguments['slug'])->first();
 
-        return $event?->discounts()->orderBy('id')->paginate((int) ($arguments['per_page'] ?? 20), ['id', 'name', 'amount_baisa', 'currency', 'starts_at', 'ends_at', 'minimum_family_members', 'maximum_family_members', 'is_active'], page: (int) ($arguments['page'] ?? 1))->toArray();
+        return $event?->discounts()->orderBy('id')->paginate((int) ($arguments['per_page'] ?? 20), ['*'], page: (int) ($arguments['page'] ?? 1))->through(fn ($discount): array => [...$discount->only(['id', 'name', 'amount_baisa', 'currency', 'starts_at', 'ends_at', 'minimum_family_members', 'maximum_family_members', 'is_active']), 'revision' => StaffMcpRevision::of($discount->getRawOriginal())])->toArray();
     }
 }

@@ -7,6 +7,7 @@ use App\Modules\Store\Models\Order;
 use App\Modules\Store\Models\OrderItem;
 use App\Modules\Store\Models\Product;
 use App\Modules\Store\Models\ProductOption;
+use App\Support\Mcp\StaffMcpRevision;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -22,9 +23,9 @@ final class StoreMcpQueries
     public function categories(array $data): array
     {
         $p = Category::query()->when(isset($data['search']), fn ($q) => $q->where('name', 'like', '%'.$data['search'].'%'))
-            ->orderBy('sort_order')->orderBy('id')->paginate((int) ($data['per_page'] ?? 20), ['id', 'slug', 'name', 'short_name', 'description', 'is_active', 'sort_order'], page: (int) ($data['page'] ?? 1));
+            ->orderBy('sort_order')->orderBy('id')->paginate((int) ($data['per_page'] ?? 20), ['*'], page: (int) ($data['page'] ?? 1));
 
-        return $this->page($p);
+        return $this->page($p, fn (Category $category): array => [...$category->only(['id', 'slug', 'name', 'short_name', 'description', 'is_active', 'sort_order']), 'revision' => StaffMcpRevision::of($category->getRawOriginal())]);
     }
 
     /**
@@ -36,9 +37,9 @@ final class StoreMcpQueries
         $p = Product::query()->when(isset($data['search']), fn ($q) => $q->where(fn ($inner) => $inner->where('name', 'like', '%'.$data['search'].'%')->orWhere('slug', 'like', '%'.$data['search'].'%')))
             ->when(isset($data['status']), fn ($q) => $q->where('status', $data['status']))
             ->when(isset($data['category_id']), fn ($q) => $q->where('category_id', $data['category_id']))
-            ->orderBy('sort_order')->orderBy('id')->paginate((int) ($data['per_page'] ?? 20), ['id', 'slug', 'name', 'category_id', 'status', 'is_featured', 'sort_order'], page: (int) ($data['page'] ?? 1));
+            ->orderBy('sort_order')->orderBy('id')->paginate((int) ($data['per_page'] ?? 20), ['*'], page: (int) ($data['page'] ?? 1));
 
-        return $this->page($p);
+        return $this->page($p, fn (Product $product): array => [...$product->only(['id', 'slug', 'name', 'category_id', 'status', 'is_featured', 'sort_order']), 'revision' => StaffMcpRevision::of($product->getRawOriginal())]);
     }
 
     /**
@@ -53,6 +54,7 @@ final class StoreMcpQueries
         }
 
         return [...$product->only(['id', 'slug', 'name', 'category_id', 'description', 'source_name', 'author_name', 'display_tag', 'allergens', 'status', 'sort_order', 'is_featured', 'featured_sort_order']),
+            'revision' => StaffMcpRevision::of($product->getRawOriginal()),
             'options' => $product->options->map(fn (ProductOption $o): array => $this->option($o))->values()->all()];
     }
 
@@ -60,6 +62,7 @@ final class StoreMcpQueries
     private function option(ProductOption $option): array
     {
         return [...$option->only(['id', 'product_id', 'name', 'sku', 'price_baisa', 'member_price_baisa', 'currency', 'is_default', 'is_available', 'tracks_inventory', 'stock_on_hand']),
+            'revision' => StaffMcpRevision::of($option->getRawOriginal()),
             'reserved_quantity' => $option->reservedQuantity(), 'available_quantity' => $option->availableQuantity()];
     }
 

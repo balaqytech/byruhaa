@@ -18,6 +18,7 @@ use App\Modules\Store\Models\InventoryMovement;
 use App\Modules\Store\Models\Order;
 use App\Modules\Store\Models\OrderItem;
 use App\Modules\Store\Models\Product;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -144,7 +145,7 @@ test('Passport validates PKCE and binds code exchange and refresh to the staff M
 
     staffMcpRequest($this, 'tools/list', token: $original['access_token'])->assertUnauthorized();
     staffMcpRequest($this, 'tools/list', token: $replacement['access_token'])->assertOk()
-        ->assertJsonCount(15, 'result.tools');
+        ->assertJsonCount(1, 'result.tools');
     $this->post(StaffMcpClient::TOKEN_PATH, $refresh)->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
 });
 
@@ -209,35 +210,26 @@ test('four tools enforce independent current permissions and booking totals and 
         ->assertJsonPath('result.structuredContent.participant_count', 1)
         ->assertJsonPath('result.structuredContent.reference', $booking->reference);
     expect(array_keys($detail->json('result.structuredContent')))->toBe(['reference', 'state', 'contract_status', 'participant_count', 'event']);
-    expect(array_keys($detail->json('result.structuredContent.event')))->toBe(['slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status', 'requires_contract']);
+    expect(array_keys($detail->json('result.structuredContent.event')))->toBe(['slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status', 'requires_contract', 'priority', 'event_date']);
 
-    staffMcpCall($this, $eventsToken, 'list_bookings', $filtered)
-        ->assertJsonPath('result.isError', true)->assertJsonMissingPath('result.structuredContent');
-    staffMcpCall($this, $eventsToken, 'get_booking', ['reference' => $booking->reference])
-        ->assertJsonPath('result.isError', true)->assertJsonMissingPath('result.structuredContent');
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_bookings', 'arguments' => $filtered], $eventsToken)->assertBadRequest();
+    staffMcpRequest($this, 'tools/call', ['name' => 'get_booking', 'arguments' => ['reference' => $booking->reference]], $eventsToken)->assertBadRequest();
 
     $staff->revokePermissionTo('ViewAny:Booking');
-    staffMcpCall($this, $token, 'list_bookings', $filtered)
-        ->assertJsonPath('result.isError', true)->assertJsonMissingPath('result.structuredContent');
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_bookings', 'arguments' => $filtered], $token)->assertBadRequest();
     staffMcpCall($this, $token, 'get_booking', ['reference' => $booking->reference])
         ->assertJsonPath('result.structuredContent.reference', $booking->reference);
 
     $staff->revokePermissionTo('View:Booking');
-    staffMcpCall($this, $token, 'get_booking', ['reference' => $booking->reference])
-        ->assertJsonPath('result.isError', true)->assertJsonMissingPath('result.structuredContent');
+    staffMcpRequest($this, 'tools/call', ['name' => 'get_booking', 'arguments' => ['reference' => $booking->reference]], $token)->assertBadRequest();
     $staff->revokePermissionTo('View:Event');
-    staffMcpCall($this, $token, 'get_event', ['slug' => $event->slug])
-        ->assertJsonPath('result.isError', true)->assertJsonMissingPath('result.structuredContent');
+    staffMcpRequest($this, 'tools/call', ['name' => 'get_event', 'arguments' => ['slug' => $event->slug]], $token)->assertBadRequest();
     $staff->revokePermissionTo('ViewAny:Event');
-    staffMcpCall($this, $token, 'list_events')
-        ->assertJsonPath('result.isError', true)->assertJsonMissingPath('result.structuredContent');
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_events', 'arguments' => []], $token)->assertBadRequest();
 
-    Log::shouldHaveReceived('info')->with('staff_mcp.tool_call', [
-        'staff_id' => $staff->getKey(), 'tool' => 'list_bookings', 'outcome' => 'success',
-    ])->once();
-    Log::shouldHaveReceived('info')->with('staff_mcp.tool_call', [
-        'staff_id' => $eventsOnly->getKey(), 'tool' => 'list_bookings', 'outcome' => 'forbidden',
-    ])->once();
+    Log::shouldHaveReceived('info')->with('staff_mcp.tool_call', Mockery::on(fn (array $context): bool => $context['staff_id'] === $staff->getKey() && $context['tool'] === 'list_bookings' && $context['outcome'] === 'success'
+        && is_string($context['correlation_id']) && is_int($context['duration_ms']) && ! isset($context['arguments'], $context['target'])
+    ))->once();
 });
 
 test('the server negotiates legacy Streamable HTTP and supports MCP discovery with the current protocol', function (): void {
@@ -312,7 +304,7 @@ test('booking approval requires an explicit permission even for staff who can li
     expect(Permission::findByName(McpBookingApproval::PERMISSION, 'web'))->toBeInstanceOf(Permission::class)
         ->and($staff->checkPermissionTo(McpBookingApproval::PERMISSION, 'web'))->toBeFalse();
 
-    staffMcpRequest($this, 'tools/list', token: $token)->assertOk()->assertJsonCount(15, 'result.tools');
+    staffMcpRequest($this, 'tools/list', token: $token)->assertOk()->assertJsonCount(4, 'result.tools');
     staffMcpRequest($this, 'tools/call', [
         'name' => 'approve_booking',
         'arguments' => ['reference' => $booking->reference],
@@ -335,9 +327,9 @@ test('an authorized employee can approve one booking directly through MCP', func
     $otherBooking = Booking::factory()->create();
 
     staffMcpRequest($this, 'tools/list', token: $token)->assertOk()
-        ->assertJsonPath('result.tools.4.name', 'approve_booking')
-        ->assertJsonPath('result.tools.4.annotations.destructiveHint', true)
-        ->assertJsonPath('result.tools.4.annotations.readOnlyHint', false);
+        ->assertJsonPath('result.tools.0.name', 'approve_booking')
+        ->assertJsonPath('result.tools.0.annotations.destructiveHint', true)
+        ->assertJsonPath('result.tools.0.annotations.readOnlyHint', false);
 
     $arguments = ['reference' => $booking->reference];
 
@@ -556,7 +548,7 @@ test('event discount changes preserve ownership, permission and existing booking
     $event = Event::factory()->create();
     $other = Event::factory()->create();
     $booking = Booking::factory()->for($event)->create(['total_baisa' => 5000]);
-    staffMcpCall($this, $token, 'create_event_discount', ['slug' => $event->slug, 'name' => 'Family', 'amount_baisa' => 1000])->assertJsonPath('result.structuredContent.amount_baisa', 1000);
+    staffMcpCall($this, $token, 'create_event_discount', ['slug' => $event->slug, 'name' => 'Family', 'amount_baisa' => 1000, 'request_key' => (string) Str::uuid()])->assertJsonPath('result.structuredContent.amount_baisa', 1000);
     $discount = $event->discounts()->firstOrFail();
     staffMcpCall($this, $token, 'update_event_discount', ['slug' => $other->slug, 'discount_id' => $discount->id, 'amount_baisa' => 2000])->assertJsonPath('result.isError', true);
     staffMcpCall($this, $token, 'update_event_discount', ['slug' => $event->slug, 'discount_id' => $discount->id, 'is_active' => false])->assertJsonPath('result.structuredContent.is_active', false);
@@ -581,7 +573,7 @@ test('price tiers coupons and payment plans use existing resource permissions an
     $token = staffMcpTokens($this, $staff)['access_token'];
     $event = Event::factory()->create(['price_baisa' => 10000]);
     staffMcpRequest($this, 'tools/list', token: $token)->assertOk();
-    staffMcpCall($this, $token, 'create_event_price_tier', ['slug' => $event->slug, 'name' => 'Early', 'position' => 1, 'seat_capacity' => 10, 'price_baisa' => 8000])->assertJsonPath('result.structuredContent.price_baisa', 8000);
+    staffMcpCall($this, $token, 'create_event_price_tier', ['slug' => $event->slug, 'name' => 'Early', 'position' => 1, 'seat_capacity' => 10, 'price_baisa' => 8000, 'request_key' => (string) Str::uuid()])->assertJsonPath('result.structuredContent.price_baisa', 8000);
     $tier = $event->priceTiers()->firstOrFail();
     staffMcpCall($this, $token, 'update_event_price_tier', ['slug' => $event->slug, 'tier_id' => $tier->id, 'price_baisa' => 9000])->assertJsonPath('result.structuredContent.price_baisa', 9000);
     staffMcpCall($this, $token, 'update_event_price_tier', ['slug' => $event->slug, 'tier_id' => $tier->id, 'price_baisa' => 11000])->assertJsonPath('result.isError', true);
@@ -595,8 +587,8 @@ test('price tiers coupons and payment plans use existing resource permissions an
         ['sequence' => 1, 'percentage' => 50, 'due_date' => '2027-01-01'],
         ['sequence' => 2, 'percentage' => 50, 'due_date' => '2027-02-01'],
     ];
-    staffMcpCall($this, $token, 'create_event_payment_plan', ['slug' => $event->slug, 'name' => 'Invalid', 'installments' => [$installments[0]]])->assertJsonPath('result.isError', true);
-    staffMcpCall($this, $token, 'create_event_payment_plan', ['slug' => $event->slug, 'name' => 'Two payments', 'installments' => $installments])->assertJsonStructure(['result' => ['structuredContent' => ['plan_id']]]);
+    staffMcpCall($this, $token, 'create_event_payment_plan', ['slug' => $event->slug, 'name' => 'Invalid', 'installments' => [$installments[0]], 'request_key' => (string) Str::uuid()])->assertJsonPath('result.isError', true);
+    staffMcpCall($this, $token, 'create_event_payment_plan', ['slug' => $event->slug, 'name' => 'Two payments', 'installments' => $installments, 'request_key' => (string) Str::uuid()])->assertJsonStructure(['result' => ['structuredContent' => ['plan_id']]]);
     $plan = $event->paymentPlans()->firstOrFail();
     expect($plan->percentageTotal())->toBe(100);
     staffMcpCall($this, $token, 'update_event_payment_plan', ['slug' => $event->slug, 'plan_id' => $plan->id, 'is_active' => false])->assertJsonPath('result.structuredContent.is_active', false);
@@ -700,7 +692,7 @@ test('store MCP orders and sales use minimized data, current permissions and act
     staffMcpCall($this, $token, 'change_store_order_status', ['reference' => $order->reference, 'expected_status' => 'confirmed', 'status' => 'preparing'])->assertJsonPath('result.structuredContent.status', 'preparing');
     staffMcpCall($this, $token, 'change_store_order_status', ['reference' => $order->reference, 'expected_status' => 'confirmed', 'status' => 'ready_for_pickup'])->assertJsonPath('result.isError', true);
     expect($order->refresh()->status->getValue())->toBe('preparing')->and((int) $order->statusHistory()->firstOrFail()->actor_user_id)->toBe($staff->id);
-    staffMcpCall($this, $readerToken, 'get_store_order', ['reference' => $order->reference])->assertJsonPath('result.isError', true);
+    staffMcpRequest($this, 'tools/call', ['name' => 'get_store_order', 'arguments' => ['reference' => $order->reference]], $readerToken)->assertBadRequest();
 });
 
 test('store MCP requires explicit workspace board permissions even for panel administrators', function (): void {
@@ -709,14 +701,14 @@ test('store MCP requires explicit workspace board permissions even for panel adm
     $token = staffMcpTokens($this, $staff)['access_token'];
 
     staffMcpCall($this, $token, 'list_store_products', [])->assertJsonPath('result.structuredContent.total', 0);
-    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.isError', true);
-    staffMcpCall($this, $token, 'list_pickup_orders', [])->assertJsonPath('result.isError', true);
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_barista_orders', 'arguments' => []], $token)->assertBadRequest();
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_pickup_orders', 'arguments' => []], $token)->assertBadRequest();
 
     $staff->givePermissionTo(Permission::findOrCreate('View:BaristaBoard', 'web'));
     staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.structuredContent.total', 0);
-    staffMcpCall($this, $token, 'list_pickup_orders', [])->assertJsonPath('result.isError', true);
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_pickup_orders', 'arguments' => []], $token)->assertBadRequest();
     $staff->revokePermissionTo('View:BaristaBoard');
-    staffMcpCall($this, $token, 'list_barista_orders', [])->assertJsonPath('result.isError', true);
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_barista_orders', 'arguments' => []], $token)->assertBadRequest();
 });
 
 test('barista and pickup staff MCP tools respect existing workflow permissions and schedule', function (): void {
@@ -736,4 +728,115 @@ test('barista and pickup staff MCP tools respect existing workflow permissions a
     staffMcpRequest($this, 'tools/call', ['name' => 'complete_pickup_order', 'arguments' => ['reference' => $order->reference, 'expected_status' => 'ready_for_pickup']], $baristaToken)->assertBadRequest();
     staffMcpCall($this, $pickupToken, 'complete_pickup_order', ['reference' => $order->reference, 'expected_status' => 'ready_for_pickup'])->assertJsonPath('result.structuredContent.status', 'completed');
     expect($order->refresh()->status->getValue())->toBe('completed');
+});
+
+test('MCP operation receipts replay a lost response and reject key reuse or revoked access', function (): void {
+    Queue::fake();
+    $staff = staffMcpEmployee('Create:Discount', 'ViewAny:Discount');
+    $grant = staffMcpTokens($this, $staff);
+    $token = $grant['access_token'];
+    $other = staffMcpEmployee('Create:Discount');
+    $otherToken = staffMcpTokens($this, $other)['access_token'];
+    $event = Event::factory()->create();
+    $key = (string) Str::uuid();
+    $payload = ['slug' => $event->slug, 'name' => 'Retry-safe family', 'amount_baisa' => 1000, 'request_key' => $key];
+
+    staffMcpCall($this, $token, 'create_event_discount', array_diff_key($payload, ['request_key' => true]))
+        ->assertJsonPath('result.isError', true);
+    expect($event->discounts()->count())->toBe(0);
+
+    $receipt = staffMcpCall($this, $token, 'create_event_discount', $payload)->assertJsonPath('result.isError', false)->json('result.structuredContent');
+    $retry = staffMcpCall($this, $token, 'create_event_discount', array_reverse($payload, true))->assertJsonPath('result.isError', false)->json('result.structuredContent');
+    expect($retry)->toBe($receipt)->and($event->discounts()->count())->toBe(1);
+
+    staffMcpCall($this, $token, 'create_event_discount', [...$payload, 'amount_baisa' => 2000])->assertJsonPath('result.isError', true);
+    expect($event->discounts()->count())->toBe(1);
+
+    $otherReceipt = staffMcpCall($this, $otherToken, 'create_event_discount', $payload)->assertJsonPath('result.isError', false)->json('result.structuredContent');
+    expect($otherReceipt['discount_id'])->not->toBe($receipt['discount_id'])->and($event->discounts()->count())->toBe(2);
+
+    $refreshed = $this->post(StaffMcpClient::TOKEN_PATH, [
+        'grant_type' => 'refresh_token', 'client_id' => staffMcpClient()->getKey(), 'refresh_token' => $grant['refresh_token'],
+    ])->assertOk()->json('access_token');
+    staffMcpRequest($this, 'tools/call', ['name' => 'create_event_discount', 'arguments' => $payload], $token)->assertUnauthorized();
+    expect(staffMcpCall($this, $refreshed, 'create_event_discount', $payload)->json('result.structuredContent'))->toBe($receipt);
+    $staff->revokePermissionTo('Create:Discount');
+    staffMcpRequest($this, 'tools/call', ['name' => 'create_event_discount', 'arguments' => $payload], $refreshed)->assertBadRequest();
+    expect($event->discounts()->count())->toBe(2);
+});
+
+test('event details supply revision and approved event fields, stale writes do not change them', function (): void {
+    $staff = staffMcpEmployee('View:Event', 'Update:Event');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $event = Event::factory()->create(['priority' => 2, 'interest_requires_student' => true, 'interest_minimum_grade' => 7, 'interest_maximum_grade' => 12]);
+    $initial = staffMcpCall($this, $token, 'get_event_details', ['slug' => $event->slug])
+        ->assertJsonPath('result.structuredContent.priority', 2)
+        ->assertJsonPath('result.structuredContent.interest_minimum_grade', 7)
+        ->json('result.structuredContent.revision');
+    expect($initial)->toBeString()->toHaveLength(64);
+
+    staffMcpCall($this, $token, 'update_event', [
+        'slug' => $event->slug, 'priority' => 5, 'event_date' => '2027-02-04', 'expected_revision' => $initial, 'request_key' => (string) Str::uuid(),
+    ])->assertJsonPath('result.isError', false);
+    staffMcpCall($this, $token, 'update_event', ['slug' => $event->slug, 'priority' => 8, 'expected_revision' => $initial])
+        ->assertJsonPath('result.isError', true);
+    expect($event->refresh()->priority)->toBe(5)->and($event->event_date->toDateString())->toBe('2027-02-04');
+    $current = staffMcpCall($this, $token, 'get_event_details', ['slug' => $event->slug])->json('result.structuredContent.revision');
+    expect($current)->not->toBe($initial);
+    staffMcpCall($this, $token, 'update_event', ['slug' => $event->slug, 'event_date' => null, 'interest_minimum_grade' => 9, 'expected_revision' => $current])
+        ->assertJsonPath('result.isError', false);
+    expect($event->refresh()->event_date)->toBeNull()->and($event->interest_minimum_grade)->toBe(9);
+});
+
+test('tool discovery and output contracts expose only currently permitted capabilities', function (): void {
+    $staff = staffMcpEmployee('View:Event');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $tools = staffMcpRequest($this, 'tools/list', ['per_page' => 50], $token)->assertOk()->json('result.tools');
+    expect(collect($tools)->pluck('name')->all())->toBe(['get_event', 'get_event_details']);
+    foreach ($tools as $tool) {
+        expect($tool['outputSchema']['properties'])->toHaveKey('slug');
+    }
+    staffMcpRequest($this, 'tools/call', ['name' => 'list_bookings', 'arguments' => []], $token)->assertBadRequest();
+});
+
+test('all 42 authorized tools advertise success contracts and unsafe creates require request keys', function (): void {
+    $staff = User::factory()->admin()->create();
+    foreach (['Approve:Booking', 'Cancel:Booking', 'View:BaristaBoard', 'Prepare:BaristaOrders', 'View:PickupBoard', 'Complete:PickupOrders'] as $permission) {
+        $staff->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+    }
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $tools = collect(staffMcpRequest($this, 'tools/list', ['per_page' => 50], $token)->assertOk()->json('result.tools'))->keyBy('name');
+    expect($tools)->toHaveCount(42);
+    foreach ($tools as $tool) {
+        expect($tool['outputSchema']['type'])->toBe('object')
+            ->and($tool['outputSchema']['properties'])->not->toBeEmpty();
+    }
+    foreach (['create_event_discount', 'create_event_price_tier', 'create_event_payment_plan'] as $name) {
+        expect($tools[$name]['inputSchema']['required'])->toContain('request_key');
+    }
+});
+
+test('store keyed retries preserve stock and product revisions reject stale edits', function (): void {
+    $staff = staffMcpEmployee('ViewAny:Category', 'View:Product', 'ViewAny:Product', 'Create:Category', 'Create:Product', 'Update:Product', 'Adjust:ProductStock');
+    $token = staffMcpTokens($this, $staff)['access_token'];
+    $category = staffMcpCall($this, $token, 'create_store_category', ['slug' => 'safe-coffee', 'name' => 'Coffee'])->assertJsonPath('result.isError', false)->json('result.structuredContent.id');
+    $productArgs = ['slug' => 'safe-latte', 'name' => 'Latte', 'category_id' => $category, 'option_name' => 'Regular', 'sku' => 'SAFE-LATTE', 'price_baisa' => 1000, 'tracks_inventory' => true, 'request_key' => (string) Str::uuid()];
+    $created = staffMcpCall($this, $token, 'create_store_product', $productArgs)->assertJsonPath('result.isError', false)->json('result.structuredContent');
+    $again = staffMcpCall($this, $token, 'create_store_product', $productArgs)->assertJsonPath('result.isError', false)->json('result.structuredContent');
+    expect($again)->toBe($created)->and(Product::query()->where('slug', 'safe-latte')->count())->toBe(1);
+    $before = staffMcpCall($this, $token, 'get_store_product', ['slug' => 'safe-latte'])->json('result.structuredContent');
+    $revision = $before['options'][0]['revision'];
+    $optionId = $created['option_id'];
+
+    $adjust = ['slug' => 'safe-latte', 'option_id' => $optionId, 'expected_stock_on_hand' => 0, 'quantity_change' => 5, 'reason' => 'Synthetic inventory', 'request_key' => (string) Str::uuid()];
+    $stock = staffMcpCall($this, $token, 'adjust_store_stock', $adjust)->assertJsonPath('result.structuredContent.stock_after', 5)->json('result.structuredContent');
+    $replay = staffMcpCall($this, $token, 'adjust_store_stock', $adjust)->assertJsonPath('result.isError', false)->json('result.structuredContent');
+    expect($replay)->toBe($stock)->and(InventoryMovement::query()->where('product_option_id', $optionId)->count())->toBe(1);
+
+    staffMcpCall($this, $token, 'update_store_product_option', ['slug' => 'safe-latte', 'option_id' => $optionId, 'price_baisa' => 2000, 'expected_revision' => $revision])
+        ->assertJsonPath('result.isError', true)->assertJsonPath('result.content.0._meta.code', 'conflict');
+    staffMcpCall($this, $token, 'get_store_product', ['slug' => 'safe-latte'])->assertJsonPath('result.structuredContent.options.0.price_baisa', 1000);
+
+    $receipt = DB::table('staff_mcp_operation_receipts')->where('staff_id', $staff->id)->where('tool', 'adjust_store_stock')->first();
+    expect(json_encode($receipt))->not->toContain($adjust['request_key'], $adjust['reason']);
 });

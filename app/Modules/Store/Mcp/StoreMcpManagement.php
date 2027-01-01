@@ -17,6 +17,7 @@ use App\Modules\Store\States\Order\Completed;
 use App\Modules\Store\States\Order\Preparing;
 use App\Modules\Store\States\Order\ReadyForPickup;
 use App\Modules\Store\States\Order\Rejected;
+use App\Support\Mcp\StaffMcpRevision;
 use Illuminate\Support\Arr;
 
 final class StoreMcpManagement
@@ -44,8 +45,18 @@ final class StoreMcpManagement
      * @param  array<string,mixed>  $data
      * @return array<string,mixed>
      */
-    public function execute(User $user, string $operation, array $data): array
+    public function execute(User $user, string $operation, array $data, ?string $expectedRevision = null): array
     {
+        if ($expectedRevision !== null) {
+            $record = match ($operation) {
+                'update_store_category' => Category::query()->whereKey($data['category_id'])->lockForUpdate()->firstOrFail(),
+                'update_store_product', 'publish_store_product' => $this->product($data),
+                'update_store_product_option', 'set_store_default_option' => $this->product($data)->options()->whereKey($data['option_id'])->lockForUpdate()->firstOrFail(),
+                default => abort(422, 'This tool does not support an expected revision.'),
+            };
+            abort_unless(hash_equals(StaffMcpRevision::of($record->getRawOriginal()), $expectedRevision), 409, 'Record changed; read the current record first.');
+        }
+
         return match ($operation) {
             'create_store_category' => $this->createCategory($data),
             'update_store_category' => $this->updateCategory($data),

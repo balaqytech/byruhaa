@@ -4,6 +4,7 @@ namespace App\Modules\Events\Mcp\Tools;
 
 use App\Modules\Events\Models\Event;
 use App\Modules\Identity\Mcp\StaffReadTool;
+use App\Support\Mcp\StaffMcpRevision;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
@@ -30,6 +31,6 @@ class ListEventPaymentPlans extends StaffReadTool
     {
         $event = Event::query()->where('slug', $arguments['slug'])->first();
 
-        return $event?->paymentPlans()->with('installments:id,event_payment_plan_id,name,sequence,percentage,due_date')->orderBy('id')->paginate((int) ($arguments['per_page'] ?? 20), ['id', 'name', 'is_active'], page: (int) ($arguments['page'] ?? 1))->toArray();
+        return $event?->paymentPlans()->with('installments')->orderBy('id')->paginate((int) ($arguments['per_page'] ?? 20), ['*'], page: (int) ($arguments['page'] ?? 1))->through(fn ($plan): array => [...$plan->only(['id', 'name', 'is_active']), 'installments' => $plan->installments->map(fn ($row): array => $row->only(['id', 'event_payment_plan_id', 'name', 'sequence', 'percentage', 'due_date']))->all(), 'revision' => StaffMcpRevision::of([...$plan->getRawOriginal(), 'installments' => $plan->installments->map(fn ($row): array => $row->getRawOriginal())->all()])])->toArray();
     }
 }
