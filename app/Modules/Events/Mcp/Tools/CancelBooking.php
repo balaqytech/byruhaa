@@ -14,7 +14,7 @@ class CancelBooking extends ManagementWriteTool
 
     protected string $description = 'Cancel one approved booking; paid amounts require Finance review, no automatic refund. Pending payments block cancellation.';
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['reference' => $schema->string()->required(), 'reason' => $schema->string()->required()];
     }

@@ -1,0 +1,28 @@
+# Staff MCP hardening specification
+
+Base: develop bad979d (release 1.16.7), separate from event add-ons and the skill-only PR. Follow Laravel MCP Builder v0.1.0. No new runtime dependencies or domain permissions.
+
+## Tool matrix and compatible policy
+
+| Tool group | Principal and permissions | Contract and safety |
+|---|---|---|
+| All 17 reads | Existing Passport staff bearer and exact tool permission; the special workspace-board rules remain | Allowed tools only in discovery, recheck permission at call time; preserve bounded read fields and add output schemas and event configuration/revision. Existing list envelope keys retained. |
+| Event/booking management (12 tools + approval) | Existing Shield permissions, one existing event/booking/child identifier; ownership through relationship query | All writes recheck current grant within the existing transaction. Same actor + request key + canonical operation/input returns original receipt, different operation/input conflicts. Require key for discount, price tier and payment plan creation, where duplicate rows can result. Optional key on remaining previous tools preserves legacy client compatibility; clients should always supply a key for writes. Existing booking/payment/seat/contracts and price validations remain. |
+| Store management (12 tools) | Existing Shield permissions including special boards; product/option/order identity and ownership | Optional receipt key for legacy compatibility. Existing expected stock/state remains required. Add revision checks for supported read-before-write flows. Reuse existing product publication, inventory and order transition actions. |
+
+The idempotency key is an opaque 8–128 character client-generated token, stored hashed; new logical operations require a new key. Scope is staff user (not temporary OAuth token) so refreshing credentials does not lose retry protection. Raw request arguments are never stored. An actor lock serializes that employee's writes, the DB unique constraint defends against duplicates, and success result is recorded atomically with the domain mutation. Permission/token failure prevents returning old receipts; retries after committed success do not re-run webhooks or writes. Binding to the exact canonical payload includes revision assertions. A failed transaction produces no receipt. Store only existing minimized write responses (IDs, status, integer baisa, coupon code), never tokens, passwords, raw input or customer personal records. Receipt lifetime is the staff account's lifetime until a deliberate future retention/migration policy; deleting staff removes their receipts. Avoid arbitrary TTL because an expired key could silently execute a duplicate.
+
+The owner previously opted for explicit client-side confirmation when supported rather than a mandatory Byruhaa UI confirmation. This phase preserves the approved workflow; no unverified client-supplied approval flag or fabricated proof. MCP destructive hints are advisory and an authenticated OAuth grant does not itself prove staff consent for each call. Server instructions require explicit user instruction before mutation. Optional expected_revision is a server-generated opaque HMAC of the relevant record, checked while locked: read again on conflict. Revision cannot substitute for confirmation. No new remote approval channels or UI gates.
+
+## Acceptance and planned checks
+
+1. Response lost after commit / reordered object keys: same key returns identical result and exactly one row; altered amount or operation returns conflict; another staff actor cannot replay it; revoked permission or token rejects replay. Required key absent fails safely for unsafe creates. Domain validation and rollback remain effective.
+2. Existing request schemas/results remain compatible except the required key on three duplicate-prone creates, filtered unauthorized tool names, and additive revision/priority/date/interest fields. Machine-readable error code in content metadata plus human message, correlation ID and duration; no raw request data in tool logs.
+3. Event update tests for current read revision, stale revision, date clearing, priority and interest-grade validation parity. Existing domain invariant prevents booking-open without contract policy. Confirm ordinary event webhook audit and existing bookings unchanged.
+4. Test all advertised outputs have schemas; known authorized journeys and denied discovery/calls; unknown input rejected and no sensitive fields returned. PHP/Laravel test protocol harness on disposable SQLite; independent external client and concurrent target database evidence are separately reported, never implied.
+## Verification (local synthetic databases)
+
+- Staff MCP protocol feature suite: 31 passed / 775 assertions; 42 tool output schemas visible to authorized staff, actual JSON-RPC/OAuth flow, permission-filtered discovery, refreshed/revoked token, replay/conflict and stock movement assertions.
+- Event/contract/interest/pricing/webhook/booking/store domain regression: 56 passed / 381 assertions.
+- Independent MariaDB 10.11 processes, same staff across distinct token rows and synchronized duplicate discount creation: 1 passed / 13 assertions; one discount and one receipt. Repeat via the opt-in isolated MariaDB test (see test class safety guards).
+- Pint and full PHPStan passed. No production customer/payment records, live external providers or real notification destinations were used. External Claude/ChatGPT approval UX was not tested in this local run; client confirmation remains a known residual risk.

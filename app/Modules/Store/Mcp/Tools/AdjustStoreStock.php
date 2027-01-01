@@ -17,7 +17,7 @@ class AdjustStoreStock extends StoreWriteTool
 
     protected array $permissions = ['View:Product', 'Adjust:ProductStock'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required()->max(255), 'option_id' => $schema->integer()->required()->min(1), 'expected_stock_on_hand' => $schema->integer()->required()->min(0), 'quantity_change' => $schema->integer()->required()->min(-1000000)->max(1000000), 'reason' => $schema->string()->required()->max(255)];
     }

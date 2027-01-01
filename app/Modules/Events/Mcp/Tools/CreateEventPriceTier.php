@@ -14,7 +14,7 @@ class CreateEventPriceTier extends ManagementWriteTool
 
     protected string $description = 'Create a price tier on an event. Uses Update:Event; price is in baisa.';
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required(), 'name' => $schema->string()->required(), 'position' => $schema->integer()->required(), 'seat_capacity' => $schema->integer()->required(), 'price_baisa' => $schema->integer()->required(), 'is_active' => $schema->boolean()];
     }

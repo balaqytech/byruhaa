@@ -17,7 +17,7 @@ class CreateStoreProductOption extends StoreWriteTool
 
     protected array $permissions = ['Update:Product'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required()->max(255), 'name' => $schema->string()->required()->max(255), 'sku' => $schema->string()->required()->max(255), 'price_baisa' => $schema->integer()->required()->min(1)->max(2147483647), 'member_price_baisa' => $schema->integer()->min(1)->max(2147483647), 'tracks_inventory' => $schema->boolean(), 'is_available' => $schema->boolean(), 'sort_order' => $schema->integer()->min(0)->max(1000000)];
     }

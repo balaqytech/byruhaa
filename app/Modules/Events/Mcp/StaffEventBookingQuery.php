@@ -9,7 +9,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class StaffEventBookingQuery
 {
-    private const array EVENT_COLUMNS = ['id', 'slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status', 'requires_contract'];
+    private const array EVENT_COLUMNS = ['id', 'slug', 'name', 'starts_at', 'ends_at', 'status', 'enrollment_status', 'requires_contract', 'priority', 'event_date'];
 
     /** @return Builder<Event> */
     public function events(): Builder
@@ -27,7 +27,7 @@ class StaffEventBookingQuery
             ->withCount('familyMembers');
     }
 
-    /** @return array{slug: string, name: string, starts_at: ?string, ends_at: ?string, status: string, enrollment_status: string, requires_contract: ?bool} */
+    /** @return array{slug: string, name: string, starts_at: ?string, ends_at: ?string, status: string, enrollment_status: string, requires_contract: ?bool, priority: int, event_date: ?string} */
     public function event(Event $event): array
     {
         return [
@@ -38,6 +38,8 @@ class StaffEventBookingQuery
             'status' => $event->status->value,
             'enrollment_status' => $event->enrollment_status->value,
             'requires_contract' => $event->requires_contract,
+            'priority' => $event->priority,
+            'event_date' => $event->event_date?->toDateString(),
         ];
     }
 

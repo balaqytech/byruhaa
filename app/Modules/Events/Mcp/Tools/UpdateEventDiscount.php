@@ -14,7 +14,7 @@ class UpdateEventDiscount extends ManagementWriteTool
 
     protected string $description = 'Apply edits to one discount belonging to the specified event. Set is_active false to deactivate. Existing bookings keep their prices.';
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required(), 'discount_id' => $schema->integer()->required(), 'name' => $schema->string(), 'amount_baisa' => $schema->integer(), 'starts_at' => $schema->string(), 'ends_at' => $schema->string(), 'minimum_family_members' => $schema->integer(), 'maximum_family_members' => $schema->integer(), 'is_active' => $schema->boolean()];
     }

@@ -4,6 +4,7 @@ namespace App\Modules\Events\Mcp\Tools;
 
 use App\Modules\Events\Models\Event;
 use App\Modules\Identity\Mcp\StaffReadTool;
+use App\Support\Mcp\StaffMcpRevision;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
@@ -30,6 +31,6 @@ class ListEventCoupons extends StaffReadTool
     {
         $event = Event::query()->where('slug', $arguments['slug'])->first();
 
-        return $event?->coupons()->orderBy('id')->paginate((int) ($arguments['per_page'] ?? 20), ['id', 'code', 'name', 'type', 'amount_baisa', 'percentage_basis_points', 'currency', 'expires_at', 'minimum_family_members', 'maximum_family_members', 'maximum_uses', 'maximum_uses_per_customer', 'is_active'], page: (int) ($arguments['page'] ?? 1))->toArray();
+        return $event?->coupons()->orderBy('id')->paginate((int) ($arguments['per_page'] ?? 20), ['*'], page: (int) ($arguments['page'] ?? 1))->through(fn ($coupon): array => [...$coupon->only(['id', 'code', 'name', 'type', 'amount_baisa', 'percentage_basis_points', 'currency', 'expires_at', 'minimum_family_members', 'maximum_family_members', 'maximum_uses', 'maximum_uses_per_customer', 'is_active']), 'revision' => StaffMcpRevision::of($coupon->getRawOriginal())])->toArray();
     }
 }

@@ -17,7 +17,7 @@ class PublishStoreProduct extends StoreWriteTool
 
     protected array $permissions = ['Update:Product'];
 
-    public function schema(JsonSchema $schema): array
+    protected function argumentsSchema(JsonSchema $schema): array
     {
         return ['slug' => $schema->string()->required()->max(255)];
     }
